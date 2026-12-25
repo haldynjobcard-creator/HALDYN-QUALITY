@@ -128,10 +128,6 @@
     .lab-input, .lab-select { width: 100%; border: none; background: transparent; outline: none; font-family: var(--font-mono); font-size: 12px; text-align: center; padding: 4px; color: var(--navy); font-weight: 700; }
     .lab-input-left { text-align: left; font-family: var(--font-sans); font-weight: 500; }
 
-    .cell-critical-low { background: var(--rose-bg) !important; color: #991b1b !important; font-weight: 800; }
-    .cell-critical-high { background: var(--amber-bg) !important; color: #92400e !important; font-weight: 800; }
-    .cell-ok { background: var(--ok-bg) !important; color: var(--ok-text) !important; }
-
     .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.is-open { display: flex; }
     .modal-card { background: #ffffff; border-radius: 16px; max-width: 960px; width: 100%; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
@@ -142,10 +138,10 @@
     .photo-preview-box img { display: block; width: 100%; height: auto; border-radius: 8px; background: #ffffff; }
     .summary-textarea { width: 100%; min-height: 110px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: var(--font-mono); font-size: 11.5px; background: #f8fafc; color: var(--navy); resize: vertical; }
 
-    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: var(--navy); color: #ffffff; border: 1px solid #334155; border-left: 4px solid #34d399; border-radius: 12px; padding: 12px 16px; max-width: 340px; display: none; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: var(--navy); color: #ffffff; border: 1px solid #334155; border-left: 4px solid #34d399; border-radius: 12px; padding: 12px 16px; max-width: 380px; display: none; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35); }
     .toast.is-visible { display: block; }
-    .toast-title { font-size: 12.5px; font-weight: 800; }
-    .toast-msg { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
+    .toast-title { font-size: 13px; font-weight: 800; color: #6ee7b7; }
+    .toast-msg { font-size: 12px; color: #e2e8f0; margin-top: 3px; }
 
     .app-footer { background: #ffffff; border-top: 1px solid var(--border); padding: 14px 20px; font-size: 12px; color: var(--muted); }
     .footer-inner { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -207,7 +203,7 @@
           </label>
           <label class="radio-card" data-radio-card="export" onclick="handleRadioClick(event, 'export')">
             <input type="radio" name="labTestSelector" value="export">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">6. Export Excel</div><div class="radio-doc">Manual Exact Format</div></div></div>
+            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">6. Export Excel</div><div class="radio-doc">Auto 07:00–07:00 Cycle</div></div></div>
             <span class="radio-tag">XLS</span>
           </label>
         </div>
@@ -222,10 +218,10 @@
         <div class="toolbar">
           <div>
             <h2 class="section-title">Daily QA Executive Summary &amp; Defect Monitor</h2>
-            <p class="section-sub">Manual single-shift reports with <strong>(-)</strong> below-min and <strong>(+)</strong> above-max defect detection.</p>
+            <p class="section-sub">Auto Excel generates on every submit for the <strong>07:00 AM → next day 07:00 AM</strong> cycle.</p>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook()">Generate Excel</button>
+            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook({ mode: 'all', silentToast: false })">Generate Excel</button>
             <button type="button" class="btn btn-emerald" onclick="openExecutiveShareModal()">Share to Head</button>
             <button type="button" class="btn btn-light" onclick="copyExecutiveSummary()">Copy Summary</button>
             <button type="button" class="btn btn-dark" onclick="window.print()">Print Summary</button>
@@ -274,12 +270,15 @@
     <section id="view-export" class="view-section">
       <div class="card card-pad">
         <div class="toolbar" style="margin-bottom:14px;">
-          <div><h2 class="section-title">Export Excel Workbook</h2><p class="section-sub">Manual export in IMS/QAD <code>.xls</code> format.</p></div>
+          <div><h2 class="section-title">Export Excel Workbook</h2><p class="section-sub">Auto-generated on every test submission for the <strong>07:00 AM → next day 07:00 AM</strong> cycle.</p></div>
           <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
         </div>
         <div class="export-box">
-          <div id="export-status-text" class="section-sub">Click "Generate Excel Now" to download all saved sheets.</div>
-          <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook()">Generate Excel Now</button>
+          <div id="export-status-text" class="section-sub">Auto cycle active (07:00 AM – next day 07:00 AM).</div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-emerald" onclick="generateExcelWorkbook({ mode: 'cycle', cycleDate: getCycleDateForNow(), silentToast: false })">Download Current Cycle</button>
+            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook({ mode: 'all', silentToast: false })">Download All Saved</button>
+          </div>
         </div>
       </div>
     </section>
@@ -475,7 +474,7 @@
 
   <footer class="app-footer no-print">
     <div class="footer-inner">
-      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — QAD Lab Portal (Manual Locked Read-Only)</div>
+      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — QAD Lab Portal (Auto 07:00–07:00 Excel)</div>
       <div style="font-family:var(--font-mono); font-size:11px;">L4-18 (RPT) • L4-68 (VLT) • L4-29 (DG) • Annealing</div>
     </div>
   </footer>
@@ -534,10 +533,44 @@
       let lastOpenTime = 0;
       let cachedLogoImg = null;
 
-      function getTodayISO() {
-        const now = new Date();
-        return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      function formatLocalISO(dateObj) {
+        return dateObj.getFullYear() + '-' +
+          String(dateObj.getMonth() + 1).padStart(2, '0') + '-' +
+          String(dateObj.getDate()).padStart(2, '0');
       }
+
+      function getTodayISO() {
+        return formatLocalISO(new Date());
+      }
+
+      // 07:00 AM to next day 06:59:59 AM belongs to that morning's cycle date (YYYY-MM-DD)
+      function getCycleDateFromDateTime(dateStr, timeStr, fallbackTimestamp) {
+        let baseDate;
+        if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          const parts = dateStr.split('-').map(Number);
+          baseDate = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+        } else {
+          baseDate = new Date(fallbackTimestamp || Date.now());
+        }
+
+        let hours = null;
+        if (timeStr && /^\d{1,2}:\d{2}/.test(timeStr)) {
+          hours = parseInt(timeStr.split(':')[0], 10);
+        } else {
+          const ts = new Date(fallbackTimestamp || Date.now());
+          hours = ts.getHours();
+        }
+
+        if (hours < 7) {
+          baseDate.setDate(baseDate.getDate() - 1);
+        }
+        return formatLocalISO(baseDate);
+      }
+
+      window.getCycleDateForNow = function () {
+        const now = new Date();
+        return getCycleDateFromDateTime(formatLocalISO(now), String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), now.getTime());
+      };
 
       function showToast(title, msg) {
         const toast = document.getElementById('toast');
@@ -545,7 +578,7 @@
         document.getElementById('toast-msg').textContent = msg;
         toast.classList.add('is-visible');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 3000);
+        toastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 4500);
       }
 
       function loadReports() {
@@ -576,7 +609,7 @@
         (r.rows || []).forEach(function (row) { map[row.sec] = row; });
         let xml = '<Column ss:Width="65"/><Column ss:Width="95"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="170"/><Column ss:Width="120"/>';
         xml += '<Row ss:Height="28">' + xmlCell('Haldyn Glass Ltd.', 'NavyHdr', 1) + xmlCell('Internal Pressure Testing Report (RPT)', 'TitleHdr', 1) + xmlCell('Doc No.', 'MetaLbl') + xmlCell(r.docNo || 'HGL-IMS-QAD-L4-18', 'MetaVal') + '</Row>';
-        xml += '<Row ss:Height="22">' + xmlCell('M/c: ' + (r.mcNo || ''), 'SubHdr', 1) + xmlCell('Date: ' + (r.date || ''), 'SubHdr', 1) + xmlCell('Shift / Time', 'MetaLbl') + xmlCell((r.shiftName || '') + ' @ ' + (r.shiftTime || ''), 'MetaVal') + '</Row>';
+        xml += '<Row ss:Height="22">' + xmlCell('M/c: ' + (r.mcNo || ''), 'SubHdr', 1) + xmlCell('Date: ' + (r.date || '') + ' (Cycle ' + (r.cycleDate || '') + ')', 'SubHdr', 1) + xmlCell('Shift / Time', 'MetaLbl') + xmlCell((r.shiftName || '') + ' @ ' + (r.shiftTime || ''), 'MetaVal') + '</Row>';
         xml += '<Row ss:Height="24">' + ['Sec #', 'Mould', 'Wt (g)', 'RPT', 'Reading Note', 'Done By'].map(function (h) { return xmlCell(h, 'TblHdr'); }).join('') + '</Row>';
         for (let sec = 1; sec <= 12; sec++) {
           const row = map[sec] || {};
@@ -627,8 +660,23 @@
         return xml;
       }
 
-      window.generateExcelWorkbook = function () {
-        if (reports.length === 0) { showToast('No Data', 'Submit at least one test sheet first.'); return; }
+      window.generateExcelWorkbook = function (opts) {
+        const options = opts || {};
+        const mode = options.mode || 'all';
+        const targetCycle = options.cycleDate || window.getCycleDateForNow();
+
+        const targetReports = mode === 'cycle'
+          ? reports.filter(function (r) {
+              const rCycle = r.cycleDate || getCycleDateFromDateTime(r.date, r.shiftTime, r.createdAt);
+              return rCycle === targetCycle;
+            })
+          : reports;
+
+        if (!targetReports.length) {
+          if (!options.silentToast) showToast('No Data', 'No reports found for this cycle.');
+          return;
+        }
+
         const stylesXml =
           '<Styles>' +
             '<Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/></Style>' +
@@ -642,21 +690,35 @@
             '<Style ss:ID="DataCell"><Font ss:FontName="Consolas" ss:Size="10" ss:Color="#0F172A"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>' +
             '<Style ss:ID="LeftCell"><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/><Alignment ss:Horizontal="Left" ss:Vertical="Center"/></Style>' +
           '</Styles>';
-        const sheetsXml = reports.slice(0, 15).map(function (r, idx) {
+
+        const sheetsXml = targetReports.slice(0, 30).map(function (r, idx) {
           const sheetName = ((idx + 1) + '-' + r.type + '-' + (r.shiftName || 'S')).replace(/[\\/?*[\]:]/g, '').slice(0, 31);
           const body = r.type === 'RPT' ? buildExactRptSheet(r) : (r.type === 'VLT' ? buildExactVltSheet(r) : (r.type === 'ANN' ? buildExactAnnSheet(r) : buildExactWtSheet(r)));
           return '<Worksheet ss:Name="' + escapeXml(sheetName) + '"><Table>' + body + '</Table></Worksheet>';
         }).join('');
+
         const workbookXml = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' + stylesXml + sheetsXml + '</Workbook>';
         const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        const filename = 'Haldyn-QAD-ExactFormat-' + getTodayISO() + '.xls';
+        const filename = mode === 'cycle'
+          ? 'Haldyn-QAD-DayCycle-' + targetCycle + '(07am-07am).xls'
+          : 'Haldyn-QAD-ExactFormat-' + getTodayISO() + '.xls';
+
         const a = document.createElement('a');
         a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-        document.getElementById('export-status-text').textContent = 'Last generated: ' + filename + ' (' + reports.length + ' sheets).';
-        showToast('Excel Generated', filename);
+
+        document.getElementById('export-status-text').textContent = 'Last generated: ' + filename + ' (' + targetReports.length + ' sheets).';
+        showToast('genrated day excel sheet', filename + ' (' + targetReports.length + ' test sheets, cycle ' + targetCycle + ')');
       };
+
+      function autoGenerateCycleExcel(cycleDate) {
+        try {
+          window.generateExcelWorkbook({ mode: 'cycle', cycleDate: cycleDate, silentToast: false });
+        } catch (e) {
+          showToast('genrated day excel sheet', 'Cycle ' + cycleDate + ' updated (check browser download permission).');
+        }
+      }
 
       function syncRadioCards(selectedValue) {
         document.querySelectorAll('[data-radio-card]').forEach(function (card) {
@@ -802,8 +864,9 @@
               const st = analyzeReport(r);
               const badge = st.defects.length > 0 ? '<span class="pill pill-low">' + st.defects.length + ' Alert</span>' : '<span class="pill pill-ok">OK</span>';
               const doneBy = r.doneBy || r.checkedBy || r.inspector || '-';
+              const cycleTag = '<span class="pill">Cycle ' + (r.cycleDate || r.date) + '</span>';
               const annLine = r.type === 'ANN' && Array.isArray(r.rows) ? ' | ' + r.rows.map(function (row) { return row.line + ' [' + row.L + '/' + row.M + '/' + row.R + ']'; }).join(', ') : '';
-              return '<div class="history-item"><div><div class="history-meta"><span class="pill">' + r.type + '</span><span class="pill pill-ok">' + (r.shiftName || 'Shift') + ' • ' + (r.shiftTime || '--:--') + '</span><span style="color:#64748b;">' + r.date + '</span>' + badge + '</div><div class="history-title">' + (r.mcNo || '') + ' — Done By: ' + doneBy + '</div><div class="history-sub">Readings: <strong>' + (r.rows || []).length + '</strong>' + annLine + '</div></div><div class="btn-row no-print"><button type="button" class="btn btn-primary" onclick="viewLockedReport(\'' + r.id + '\')">View</button><button type="button" class="btn btn-emerald" onclick="shareSingleReport(\'' + r.id + '\')">Share Photo</button><button type="button" class="btn btn-dark" onclick="printLockedReport(\'' + r.id + '\')">Print Sheet</button></div></div>';
+              return '<div class="history-item"><div><div class="history-meta"><span class="pill">' + r.type + '</span><span class="pill pill-ok">' + (r.shiftName || 'Shift') + ' • ' + (r.shiftTime || '--:--') + '</span>' + cycleTag + '<span style="color:#64748b;">' + r.date + '</span>' + badge + '</div><div class="history-title">' + (r.mcNo || '') + ' — Done By: ' + doneBy + '</div><div class="history-sub">Readings: <strong>' + (r.rows || []).length + '</strong>' + annLine + '</div></div><div class="btn-row no-print"><button type="button" class="btn btn-primary" onclick="viewLockedReport(\'' + r.id + '\')">View</button><button type="button" class="btn btn-emerald" onclick="shareSingleReport(\'' + r.id + '\')">Share Photo</button><button type="button" class="btn btn-dark" onclick="printLockedReport(\'' + r.id + '\')">Print Sheet</button></div></div>';
             }).join('');
       }
 
@@ -817,8 +880,14 @@
       window.submitRptForm = function () {
         const rows = [];
         for (let sec = 1; sec <= 12; sec++) { const mould = document.getElementById('rpt-r' + sec + '-mould').value.trim(), weight = document.getElementById('rpt-r' + sec + '-wt').value.trim(), rpt = document.getElementById('rpt-r' + sec + '-val').value.trim(), note = document.getElementById('rpt-r' + sec + '-note').value.trim(); if (mould || weight || rpt || note) rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt, note: note }); }
-        reports.unshift({ id: 'rpt-' + Date.now(), type: 'RPT', docNo: 'HGL-IMS-QAD-L4-18', title: 'Internal Pressure Testing Report', date: document.getElementById('rpt-date').value || getTodayISO(), shiftName: document.getElementById('rpt-shift-select').value, shiftTime: document.getElementById('rpt-shift-time').value || '08:00', mcNo: document.getElementById('rpt-mc-no').value.trim() || 'IS-01', productName: document.getElementById('rpt-bottle-name').value.trim() || 'Standard Bottle', checkedBy: document.getElementById('rpt-checked').value.trim(), verifiedBy: document.getElementById('rpt-verified').value.trim(), specs: { minRpt: parseFloat(document.getElementById('rpt-spec-min').value) || 0, targetWt: parseFloat(document.getElementById('rpt-spec-weight').value) || 0, wtTol: parseFloat(document.getElementById('rpt-spec-wt-tol').value) || 0 }, rows: rows });
-        saveReports(); showToast('RPT Saved', 'Added to Tests History.'); window.switchView('dashboard', true);
+        const dateVal = document.getElementById('rpt-date').value || getTodayISO();
+        const timeVal = document.getElementById('rpt-shift-time').value || '08:00';
+        const nowTs = Date.now();
+        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
+        reports.unshift({ id: 'rpt-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'RPT', docNo: 'HGL-IMS-QAD-L4-18', title: 'Internal Pressure Testing Report', date: dateVal, shiftName: document.getElementById('rpt-shift-select').value, shiftTime: timeVal, mcNo: document.getElementById('rpt-mc-no').value.trim() || 'IS-01', productName: document.getElementById('rpt-bottle-name').value.trim() || 'Standard Bottle', checkedBy: document.getElementById('rpt-checked').value.trim(), verifiedBy: document.getElementById('rpt-verified').value.trim(), specs: { minRpt: parseFloat(document.getElementById('rpt-spec-min').value) || 0, targetWt: parseFloat(document.getElementById('rpt-spec-weight').value) || 0, wtTol: parseFloat(document.getElementById('rpt-spec-wt-tol').value) || 0 }, rows: rows });
+        saveReports();
+        autoGenerateCycleExcel(cycleDate);
+        window.switchView('dashboard', true);
       };
 
       function buildVltGrid(count) { vltRowCount = count; let html = ''; for (let r = 1; r <= count; r++) html += '<tr><td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + r + '</td><td><input type="text" id="vlt-r' + r + '-mould" class="lab-input"></td><td><input type="number" step="1" id="vlt-r' + r + '-val" class="lab-input" oninput="validateVltForm()"></td><td><input type="text" id="vlt-r' + r + '-rem" class="lab-input lab-input-left"></td></tr>'; document.getElementById('vlt-grid-body').innerHTML = html; }
@@ -828,8 +897,14 @@
       window.submitVltForm = function () {
         const rows = [];
         for (let r = 1; r <= vltRowCount; r++) { const mould = document.getElementById('vlt-r' + r + '-mould').value.trim(), vlt = document.getElementById('vlt-r' + r + '-val').value.trim(), remark = document.getElementById('vlt-r' + r + '-rem').value.trim(); if (mould || vlt || remark) rows.push({ mould: mould, vlt: vlt, remark: remark }); }
-        reports.unshift({ id: 'vlt-' + Date.now(), type: 'VLT', docNo: 'HGL-IMS-QAD-L4-68', title: 'Vertical Load Testing Report', date: document.getElementById('vlt-date').value || getTodayISO(), shiftName: document.getElementById('vlt-shift-select').value, shiftTime: document.getElementById('vlt-shift-time').value || '09:00', mcNo: document.getElementById('vlt-mc-no').value.trim() || 'IS-02', productName: document.getElementById('vlt-bottle-name').value.trim() || 'Standard Bottle', checkedBy: document.getElementById('vlt-checked').value.trim(), specs: { minVlt: parseFloat(document.getElementById('vlt-spec-min').value) || 0 }, rows: rows });
-        saveReports(); showToast('VLT Saved', 'Added to Tests History.'); window.switchView('dashboard', true);
+        const dateVal = document.getElementById('vlt-date').value || getTodayISO();
+        const timeVal = document.getElementById('vlt-shift-time').value || '09:00';
+        const nowTs = Date.now();
+        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
+        reports.unshift({ id: 'vlt-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'VLT', docNo: 'HGL-IMS-QAD-L4-68', title: 'Vertical Load Testing Report', date: dateVal, shiftName: document.getElementById('vlt-shift-select').value, shiftTime: timeVal, mcNo: document.getElementById('vlt-mc-no').value.trim() || 'IS-02', productName: document.getElementById('vlt-bottle-name').value.trim() || 'Standard Bottle', checkedBy: document.getElementById('vlt-checked').value.trim(), specs: { minVlt: parseFloat(document.getElementById('vlt-spec-min').value) || 0 }, rows: rows });
+        saveReports();
+        autoGenerateCycleExcel(cycleDate);
+        window.switchView('dashboard', true);
       };
 
       function buildWtGrid() { let html = ''; for (let sec = 1; sec <= 10; sec++) ['F', 'R'].forEach(function (fr, idx) { html += '<tr>' + (idx === 0 ? '<td rowspan="2" style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>' : '') + '<td style="text-align:center; font-weight:700; background:#f8fafc;">' + fr + '</td><td><input type="text" id="wt-s' + sec + '-' + fr + '-mno" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-min" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-max" class="lab-input"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-ratio" class="lab-input"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-area" class="lab-input lab-input-left"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-recheck" class="lab-input"></td></tr>'; }); document.getElementById('wt-grid-body').innerHTML = html; }
@@ -838,8 +913,14 @@
       window.submitWtForm = function () {
         const rows = [];
         for (let sec = 1; sec <= 10; sec++) ['F', 'R'].forEach(function (fr) { const mno = document.getElementById('wt-s' + sec + '-' + fr + '-mno').value.trim(), min = document.getElementById('wt-s' + sec + '-' + fr + '-min').value.trim(), max = document.getElementById('wt-s' + sec + '-' + fr + '-max').value.trim(), ratio = document.getElementById('wt-s' + sec + '-' + fr + '-ratio').value.trim(), area = document.getElementById('wt-s' + sec + '-' + fr + '-area').value.trim(), recheck = document.getElementById('wt-s' + sec + '-' + fr + '-recheck').value.trim(); if (mno || min || max || ratio || area || recheck) rows.push({ sec: sec, fr: fr, mno: mno, min: min, max: max, ratio: ratio, area: area, recheck: recheck }); });
-        reports.unshift({ id: 'wt-' + Date.now(), type: 'WT', docNo: 'HGL-IMS-QAD-L4-29', title: 'Wall Thickness Report (DG)', date: document.getElementById('wt-date').value || getTodayISO(), shiftName: document.getElementById('wt-shift-select').value, shiftTime: document.getElementById('wt-shift-time').value || '10:30', mcNo: document.getElementById('wt-mc-no').value.trim() || 'IS-06', productName: document.getElementById('wt-job-name').value.trim() || 'Standard Bottle', inspector: document.getElementById('wt-inspector').value.trim(), specs: { minWall: parseFloat(document.getElementById('wt-spec-min').value) || 0, maxWall: parseFloat(document.getElementById('wt-spec-max').value) || 0 }, rows: rows });
-        saveReports(); showToast('Wall Thickness Saved', 'Added to Tests History.'); window.switchView('dashboard', true);
+        const dateVal = document.getElementById('wt-date').value || getTodayISO();
+        const timeVal = document.getElementById('wt-shift-time').value || '10:30';
+        const nowTs = Date.now();
+        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
+        reports.unshift({ id: 'wt-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'WT', docNo: 'HGL-IMS-QAD-L4-29', title: 'Wall Thickness Report (DG)', date: dateVal, shiftName: document.getElementById('wt-shift-select').value, shiftTime: timeVal, mcNo: document.getElementById('wt-mc-no').value.trim() || 'IS-06', productName: document.getElementById('wt-job-name').value.trim() || 'Standard Bottle', inspector: document.getElementById('wt-inspector').value.trim(), specs: { minWall: parseFloat(document.getElementById('wt-spec-min').value) || 0, maxWall: parseFloat(document.getElementById('wt-spec-max').value) || 0 }, rows: rows });
+        saveReports();
+        autoGenerateCycleExcel(cycleDate);
+        window.switchView('dashboard', true);
       };
 
       function renderAnnLineChips() {
@@ -901,18 +982,22 @@
           const v = annValues[line] || { L: 'D1', M: 'D1', R: 'D1' };
           return { line: line, L: v.L || 'D1', M: v.M || 'D1', R: v.R || 'D1' };
         });
+        const dateVal = document.getElementById('ann-date').value || getTodayISO();
+        const timeVal = document.getElementById('ann-shift-time').value || '07:35';
+        const nowTs = Date.now();
+        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
         reports.unshift({
-          id: 'ann-' + Date.now(), type: 'ANN', docNo: 'HGL-IMS-QAD-ANN', title: 'Annealing Status',
-          date: document.getElementById('ann-date').value || getTodayISO(),
+          id: 'ann-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'ANN', docNo: 'HGL-IMS-QAD-ANN', title: 'Annealing Status',
+          date: dateVal,
           shiftName: document.getElementById('ann-shift-select').value,
-          shiftTime: document.getElementById('ann-shift-time').value || '07:35',
+          shiftTime: timeVal,
           mcNo: selectedAnnLines.join(', '),
           productName: 'Annealing L/M/R',
           doneBy: document.getElementById('ann-done-by').value.trim(),
           rows: rows
         });
         saveReports();
-        showToast('Annealing Saved', 'Added to Tests History.');
+        autoGenerateCycleExcel(cycleDate);
         window.switchView('dashboard', true);
       };
 
@@ -1001,7 +1086,10 @@
         document.getElementById('rpt-date').value = getTodayISO();
         document.getElementById('vlt-date').value = getTodayISO();
         document.getElementById('wt-date').value = getTodayISO();
-        reports = loadReports();
+        reports = loadReports().map(function (r) {
+          if (!r.cycleDate) r.cycleDate = getCycleDateFromDateTime(r.date, r.shiftTime, r.createdAt);
+          return r;
+        });
         renderDashboard();
       });
     })();
