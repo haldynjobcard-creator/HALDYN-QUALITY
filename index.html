@@ -31,6 +31,24 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; min-height: 100%; font-family: var(--font-sans); background: var(--bg); color: var(--navy); display: flex; flex-direction: column; }
 
+    .login-shell { flex: 1; display: none; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(circle at top, #1e293b 0%, #0f172a 62%); }
+    .login-shell.is-active { display: flex; }
+    .login-card { width: 100%; max-width: 430px; background: #ffffff; border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45); overflow: hidden; }
+    .login-head { background: var(--navy); color: #ffffff; padding: 22px 24px; display: flex; align-items: center; gap: 14px; }
+    .login-head img { height: 42px; width: auto; background: #ffffff; padding: 4px 8px; border-radius: 10px; object-fit: contain; }
+    .login-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .login-head p { margin: 3px 0 0; font-size: 12px; color: #94a3b8; }
+    .login-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group label { font-size: 12px; font-weight: 700; color: var(--slate); }
+    .field-input, .field-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; color: var(--navy); background: #f8fafc; }
+    .field-input:focus, .field-select:focus { outline: 2px solid var(--accent); border-color: var(--accent); background: #ffffff; }
+    .login-error { display: none; padding: 9px 12px; border-radius: 10px; background: var(--rose-bg); color: #991b1b; font-size: 12px; font-weight: 700; }
+    .login-error.is-visible { display: block; }
+
+    .portal-shell { flex: 1; display: none; flex-direction: column; }
+    .portal-shell.is-active { display: flex; }
+
     .app-header, .selector-bar { position: static !important; top: auto !important; }
     .app-header { background: var(--navy); color: #ffffff; border-bottom: 1px solid #1e293b; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18); }
     .header-top { max-width: 1320px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
@@ -42,12 +60,13 @@
     .brand-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
     .brand-pill { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 999px; background: rgba(2, 132, 199, 0.25); color: #7dd3fc; border: 1px solid rgba(125, 211, 252, 0.35); }
     .brand-sub { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+    .session-chip { font-family: var(--font-mono); font-size: 11px; color: #e2e8f0; background: #1e293b; border: 1px solid #334155; padding: 6px 12px; border-radius: 999px; }
 
     .selector-bar { background: #1e293b; border-top: 1px solid #334155; }
     .selector-inner { max-width: 1320px; margin: 0 auto; padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; }
     .selector-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #cbd5e1; display: flex; align-items: center; gap: 8px; }
     .selector-dot { width: 8px; height: 8px; border-radius: 999px; background: #38bdf8; }
-    .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
 
     .radio-card { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #ffffff; color: var(--navy); border: 2px solid #cbd5e1; border-radius: var(--radius); padding: 11px 14px; cursor: pointer; user-select: none; }
     .radio-card:hover { border-color: var(--accent); }
@@ -77,6 +96,7 @@
     .btn-primary { background: var(--accent); color: #ffffff; }
     .btn-indigo { background: var(--indigo); color: #ffffff; }
     .btn-emerald { background: var(--emerald); color: #ffffff; }
+    .btn-danger { background: var(--rose); color: #ffffff; }
     .btn-dark { background: var(--navy); color: #ffffff; }
     .btn-light { background: #f1f5f9; color: var(--navy); border-color: var(--border); }
 
@@ -153,413 +173,451 @@
   </style>
 </head>
 <body>
-  <header class="app-header no-print">
-    <div class="header-top">
-      <div class="brand" onclick="switchView('dashboard', false)">
-        <div class="brand-logo" aria-label="Haldyn Glass Ltd. Logo">
-          <img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
-        </div>
+  <!-- LOGIN VIEW -->
+  <section id="login-screen" class="login-shell is-active" aria-label="QAD Portal Login">
+    <form class="login-card" onsubmit="loginPortal(event)">
+      <div class="login-head">
+        <img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
         <div>
-          <div class="brand-title-row">
-            <h1 class="brand-title">Haldyn Glass Ltd.</h1>
-            <span class="brand-pill">IMS / QAD</span>
+          <h2>Haldyn Glass Ltd.</h2>
+          <p>Quality Lab &amp; Testing Portal Login</p>
+        </div>
+      </div>
+      <div class="login-body">
+        <div class="field-group">
+          <label for="login-user">Operator / Chemist ID</label>
+          <input type="text" id="login-user" class="field-input" placeholder="e.g. QC-104 or Anmol Gupta" required />
+        </div>
+        <div class="field-group">
+          <label for="login-pass">Password</label>
+          <input type="password" id="login-pass" class="field-input" placeholder="Enter password" required />
+        </div>
+        <div class="field-group">
+          <label for="login-shift">Default Shift</label>
+          <select id="login-shift" class="field-select">
+            <option value="Shift A">Shift A</option>
+            <option value="Shift B">Shift B</option>
+            <option value="Shift C">Shift C</option>
+          </select>
+        </div>
+        <div id="login-error" class="login-error">Please enter both Operator ID and Password.</div>
+        <button type="submit" class="btn btn-primary" style="justify-content:center; padding:11px 16px; font-size:13px;">Sign In to Dashboard</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- PORTAL SHELL -->
+  <div id="portal-shell" class="portal-shell">
+    <header class="app-header no-print">
+      <div class="header-top">
+        <div class="brand" onclick="switchView('dashboard', false)">
+          <div class="brand-logo" aria-label="Haldyn Glass Ltd. Logo">
+            <img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
           </div>
-          <p class="brand-sub">Quality Assurance &amp; Physical Lab Testing Dashboard</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="selector-bar">
-      <div class="selector-inner">
-        <div class="selector-label">
-          <span class="selector-dot"></span>
-          <span>Test &amp; History Selector</span>
-        </div>
-        <div class="radio-grid" role="radiogroup" aria-label="Test and History Selector">
-          <label class="radio-card" data-radio-card="rpt" onclick="handleRadioClick(event, 'rpt')">
-            <input type="radio" name="labTestSelector" value="rpt">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">1. Internal Pressure (RPT)</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-18</div></div></div>
-            <span class="radio-tag">RPT</span>
-          </label>
-          <label class="radio-card" data-radio-card="vlt" onclick="handleRadioClick(event, 'vlt')">
-            <input type="radio" name="labTestSelector" value="vlt">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">2. Vertical Load (VLT)</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-68</div></div></div>
-            <span class="radio-tag">VLT</span>
-          </label>
-          <label class="radio-card" data-radio-card="wt" onclick="handleRadioClick(event, 'wt')">
-            <input type="radio" name="labTestSelector" value="wt">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">3. Wall Thickness (DG)</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-29</div></div></div>
-            <span class="radio-tag">DG</span>
-          </label>
-          <label class="radio-card" data-radio-card="imp" onclick="handleRadioClick(event, 'imp')">
-            <input type="radio" name="labTestSelector" value="imp">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">4. Impact Resistance</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-39</div></div></div>
-            <span class="radio-tag">IMP</span>
-          </label>
-          <label class="radio-card" data-radio-card="ann" onclick="handleRadioClick(event, 'ann')">
-            <input type="radio" name="labTestSelector" value="ann">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">5. Annealing Status</div><div class="radio-doc">Lines 30–35 &amp; 41–45 (L/M/R)</div></div></div>
-            <span class="radio-tag">ANN</span>
-          </label>
-          <label class="radio-card" data-radio-card="history" onclick="handleRadioClick(event, 'history')">
-            <input type="radio" name="labTestSelector" value="history">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">6. Tests History</div><div class="radio-doc">Locked Submitted Sheets</div></div></div>
-            <span class="radio-tag">LOG</span>
-          </label>
-          <label class="radio-card" data-radio-card="export" onclick="handleRadioClick(event, 'export')">
-            <input type="radio" name="labTestSelector" value="export">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">7. Export Excel</div><div class="radio-doc">Auto 07:00–07:00 Cycle</div></div></div>
-            <span class="radio-tag">XLS</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main class="main-container">
-    <!-- VIEW 1: DASHBOARD -->
-    <section id="view-dashboard" class="view-section is-active">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
           <div>
-            <h2 class="section-title">Daily QA Executive Summary &amp; Defect Monitor</h2>
-            <p class="section-sub">Auto Excel generates on every submit for the <strong>07:00 AM → next day 07:00 AM</strong> cycle.</p>
+            <div class="brand-title-row">
+              <h1 class="brand-title">Haldyn Glass Ltd.</h1>
+              <span class="brand-pill">IMS / QAD</span>
+            </div>
+            <p class="brand-sub">Quality Assurance &amp; Physical Lab Testing Dashboard</p>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook({ mode: 'all', silentToast: false })">Generate Excel</button>
-            <button type="button" class="btn btn-emerald" onclick="openExecutiveShareModal()">Share to Head</button>
-            <button type="button" class="btn btn-light" onclick="copyExecutiveSummary()">Copy Summary</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Summary</button>
+        </div>
+        <div id="session-user-badge" class="session-chip">Signed in: QC</div>
+      </div>
+
+      <div class="selector-bar">
+        <div class="selector-inner">
+          <div class="selector-label">
+            <span class="selector-dot"></span>
+            <span>Test &amp; History Selector</span>
+          </div>
+          <div class="radio-grid" role="radiogroup" aria-label="Test and History Selector">
+            <label class="radio-card" data-radio-card="rpt" onclick="handleRadioClick(event, 'rpt')">
+              <input type="radio" name="labTestSelector" value="rpt">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">1. Internal Pressure (RPT)</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-18</div></div></div>
+              <span class="radio-tag">RPT</span>
+            </label>
+            <label class="radio-card" data-radio-card="vlt" onclick="handleRadioClick(event, 'vlt')">
+              <input type="radio" name="labTestSelector" value="vlt">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">2. Vertical Load (VLT)</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-68</div></div></div>
+              <span class="radio-tag">VLT</span>
+            </label>
+            <label class="radio-card" data-radio-card="wt" onclick="handleRadioClick(event, 'wt')">
+              <input type="radio" name="labTestSelector" value="wt">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">3. Wall Thickness (DG)</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-29</div></div></div>
+              <span class="radio-tag">DG</span>
+            </label>
+            <label class="radio-card" data-radio-card="imp" onclick="handleRadioClick(event, 'imp')">
+              <input type="radio" name="labTestSelector" value="imp">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">4. Impact Resistance</div><div class="radio-doc">Doc No. HGL-IMS-QAD-L4-39</div></div></div>
+              <span class="radio-tag">IMP</span>
+            </label>
+            <label class="radio-card" data-radio-card="ann" onclick="handleRadioClick(event, 'ann')">
+              <input type="radio" name="labTestSelector" value="ann">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">5. Annealing Status</div><div class="radio-doc">Lines 30–35 &amp; 41–45 (L/M/R)</div></div></div>
+              <span class="radio-tag">ANN</span>
+            </label>
+            <label class="radio-card" data-radio-card="history" onclick="handleRadioClick(event, 'history')">
+              <input type="radio" name="labTestSelector" value="history">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">6. Tests History</div><div class="radio-doc">Locked Submitted Sheets</div></div></div>
+              <span class="radio-tag">LOG</span>
+            </label>
+            <label class="radio-card" data-radio-card="export" onclick="handleRadioClick(event, 'export')">
+              <input type="radio" name="labTestSelector" value="export">
+              <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">7. Export Excel</div><div class="radio-doc">Auto 07:00–07:00 Cycle</div></div></div>
+              <span class="radio-tag">XLS</span>
+            </label>
           </div>
         </div>
       </div>
+    </header>
 
-      <div class="kpi-grid">
-        <div class="card card-pad"><div class="kpi-label">Test Reports Logged</div><div id="kpi-total-reports" class="kpi-value">0</div><div id="kpi-breakdown" class="kpi-meta"><span class="pill">RPT: 0</span><span class="pill">VLT: 0</span><span class="pill">DG: 0</span><span class="pill">IMP: 0</span><span class="pill">ANN: 0</span></div></div>
-        <div class="card card-pad"><div class="kpi-label">Readings Checked</div><div id="kpi-total-readings" class="kpi-value">0</div><div class="kpi-meta">Across submitted single-shift sheets</div></div>
-        <div class="card card-pad"><div class="kpi-label">Within-Spec Pass Rate</div><div id="kpi-pass-rate" class="kpi-value" style="color: var(--emerald);">100%</div><div id="kpi-pass-count" class="kpi-meta">0 within tolerance</div></div>
-        <div class="card card-pad" style="border-color: #fecaca;"><div class="kpi-label" style="color: #991b1b;">Critical Defects (+/-)</div><div id="kpi-critical-count" class="kpi-value" style="color: var(--rose);">0</div><div id="kpi-critical-split" class="kpi-meta"><span class="pill pill-low">0 Low (-)</span><span class="pill pill-high">0 High (+)</span></div></div>
-      </div>
-
-      <div class="card" style="border-color: #fecaca;">
-        <div class="defect-header">
-          <div><h3>Critical Readings &amp; Out-of-Spec Defects Monitor (+/-)</h3><p>Alerts for readings below minimum (-), above maximum (+), or annealing deviations</p></div>
-          <span id="critical-badge-pill" class="pill pill-low">0 ALERTS</span>
+    <main class="main-container">
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-section is-active">
+        <div class="card card-pad no-print">
+          <div class="toolbar">
+            <div>
+              <h2 class="section-title">Daily QA Executive Summary &amp; Defect Monitor</h2>
+              <p class="section-sub">Auto Excel generates on every submit for the <strong>07:00 AM → next day 07:00 AM</strong> cycle.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook({ mode: 'all', silentToast: false })">Generate Excel</button>
+              <button type="button" class="btn btn-emerald" onclick="openExecutiveShareModal()">Share to Head</button>
+              <button type="button" class="btn btn-light" onclick="copyExecutiveSummary()">Copy Summary</button>
+              <button type="button" class="btn btn-dark" onclick="window.print()">Print Summary</button>
+              <button type="button" class="btn btn-danger" onclick="logoutPortal()">Log Out</button>
+            </div>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Test</th><th>M/c &amp; Job</th><th>Shift &amp; Time</th><th>Location</th><th>Parameter</th><th>Measured / Spec</th><th>Deviation (+/-)</th><th>Status</th></tr></thead>
-            <tbody id="critical-defects-tbody"></tbody>
+
+        <div class="kpi-grid">
+          <div class="card card-pad"><div class="kpi-label">Test Reports Logged</div><div id="kpi-total-reports" class="kpi-value">0</div><div id="kpi-breakdown" class="kpi-meta"><span class="pill">RPT: 0</span><span class="pill">VLT: 0</span><span class="pill">DG: 0</span><span class="pill">IMP: 0</span><span class="pill">ANN: 0</span></div></div>
+          <div class="card card-pad"><div class="kpi-label">Readings Checked</div><div id="kpi-total-readings" class="kpi-value">0</div><div class="kpi-meta">Across submitted single-shift sheets</div></div>
+          <div class="card card-pad"><div class="kpi-label">Within-Spec Pass Rate</div><div id="kpi-pass-rate" class="kpi-value" style="color: var(--emerald);">100%</div><div id="kpi-pass-count" class="kpi-meta">0 within tolerance</div></div>
+          <div class="card card-pad" style="border-color: #fecaca;"><div class="kpi-label" style="color: #991b1b;">Critical Defects (+/-)</div><div id="kpi-critical-count" class="kpi-value" style="color: var(--rose);">0</div><div id="kpi-critical-split" class="kpi-meta"><span class="pill pill-low">0 Low (-)</span><span class="pill pill-high">0 High (+)</span></div></div>
+        </div>
+
+        <div class="card" style="border-color: #fecaca;">
+          <div class="defect-header">
+            <div><h3>Critical Readings &amp; Out-of-Spec Defects Monitor (+/-)</h3><p>Alerts for readings below minimum (-), above maximum (+), or annealing deviations</p></div>
+            <span id="critical-badge-pill" class="pill pill-low">0 ALERTS</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Test</th><th>M/c &amp; Job</th><th>Shift &amp; Time</th><th>Location</th><th>Parameter</th><th>Measured / Spec</th><th>Deviation (+/-)</th><th>Status</th></tr></thead>
+              <tbody id="critical-defects-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tests-history-section" class="card">
+          <div class="card-pad toolbar" style="border-bottom: 1px solid #e2e8f0;">
+            <div><h3 class="section-title" style="font-size: 16px;">Tests History (Locked Read-Only)</h3><p class="section-sub">Each entry shows its selected shift, time, lines, and Done By.</p></div>
+            <div class="no-print">
+              <select id="filter-test-type" onchange="renderDashboard()" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; background: #f8fafc;">
+                <option value="ALL">All Test Types</option>
+                <option value="RPT">Internal Pressure (RPT)</option>
+                <option value="VLT">Vertical Load (VLT)</option>
+                <option value="WT">Wall Thickness (DG)</option>
+                <option value="IMP">Impact Resistance (IMP)</option>
+                <option value="ANN">Annealing Status (ANN)</option>
+              </select>
+            </div>
+          </div>
+          <div id="submissions-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: EXPORT EXCEL -->
+      <section id="view-export" class="view-section">
+        <div class="card card-pad">
+          <div class="toolbar" style="margin-bottom:14px;">
+            <div><h2 class="section-title">Export Excel Workbook</h2><p class="section-sub">Auto-generated on every test submission for the <strong>07:00 AM → next day 07:00 AM</strong> cycle.</p></div>
+            <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+          </div>
+          <div class="export-box">
+            <div id="export-status-text" class="section-sub">Auto cycle active (07:00 AM – next day 07:00 AM).</div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-emerald" onclick="generateExcelWorkbook({ mode: 'cycle', cycleDate: getCycleDateForNow(), silentToast: false })">Download Current Cycle</button>
+              <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook({ mode: 'all', silentToast: false })">Download All Saved</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: RPT FORM -->
+      <section id="view-form-rpt" class="view-section">
+        <div class="card card-pad no-print">
+          <div class="toolbar">
+            <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+            <div class="spec-bar">
+              <span>Specs:</span>
+              <label>Min RPT: <input type="number" step="0.1" id="rpt-spec-min" value="14.0" oninput="validateRptForm()"></label>
+              <label>Target Wt: <input type="number" step="1" id="rpt-spec-weight" value="245" oninput="validateRptForm()"></label>
+              <label>Wt Tol (±g): <input type="number" step="0.5" id="rpt-spec-wt-tol" value="4" oninput="validateRptForm()"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-light" onclick="clearRptForm()">Clear</button>
+              <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
+              <button type="button" class="btn btn-emerald" onclick="submitRptForm()">Submit to Dashboard</button>
+            </div>
+          </div>
+        </div>
+        <div class="card card-pad table-wrap">
+          <div class="shift-picker-bar no-print">
+            <strong>Selected Report Scope</strong>
+            <div class="shift-picker-controls">
+              <label>Shift: <select id="rpt-shift-select" onchange="updateRptBadge()"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
+              <label>Time: <input type="time" id="rpt-shift-time" value="08:00" oninput="updateRptBadge()"></label>
+            </div>
+          </div>
+          <table class="lab-table">
+            <tr>
+              <td rowspan="3" colspan="2" style="text-align:center; font-weight:800;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" /><span style="font-size:10px; color:#475569;">Single-Shift RPT</span></td>
+              <td colspan="2" style="text-align:center; font-size:15px; font-weight:800;">Internal Pressure Testing Report (RPT)</td>
+              <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-18</td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="rpt-mc-no" class="lab-input lab-input-left"></td>
+              <td colspan="2"><strong>Date:</strong> <input type="date" id="rpt-date" class="lab-input lab-input-left"></td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>Bottle Name:</strong> <input type="text" id="rpt-bottle-name" class="lab-input lab-input-left"></td>
+              <td colspan="2"><strong>Shift / Time:</strong> <span id="rpt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 08:00</span></td>
+            </tr>
+            <tr><th>Sec #</th><th>Mould</th><th>Wt (g)</th><th>RPT</th><th colspan="2">Reading Note</th></tr>
+            <tbody id="rpt-grid-body"></tbody>
+            <tr><td><strong>Remarks</strong></td><td colspan="5"><input type="text" id="rpt-remarks" class="lab-input lab-input-left"></td></tr>
+            <tr><td><strong>Done By</strong></td><td colspan="2"><input type="text" id="rpt-checked" class="lab-input lab-input-left"></td><td><strong>Verified By</strong></td><td colspan="2"><input type="text" id="rpt-verified" class="lab-input lab-input-left"></td></tr>
           </table>
         </div>
-      </div>
+      </section>
 
-      <div id="tests-history-section" class="card">
-        <div class="card-pad toolbar" style="border-bottom: 1px solid #e2e8f0;">
-          <div><h3 class="section-title" style="font-size: 16px;">Tests History (Locked Read-Only)</h3><p class="section-sub">Each entry shows its selected shift, time, lines, and Done By.</p></div>
-          <div class="no-print">
-            <select id="filter-test-type" onchange="renderDashboard()" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; background: #f8fafc;">
-              <option value="ALL">All Test Types</option>
-              <option value="RPT">Internal Pressure (RPT)</option>
-              <option value="VLT">Vertical Load (VLT)</option>
-              <option value="WT">Wall Thickness (DG)</option>
-              <option value="IMP">Impact Resistance (IMP)</option>
-              <option value="ANN">Annealing Status (ANN)</option>
-            </select>
+      <!-- VIEW 3: VLT FORM -->
+      <section id="view-form-vlt" class="view-section">
+        <div class="card card-pad no-print">
+          <div class="toolbar">
+            <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+            <div class="spec-bar">
+              <label>Min VLT (Kgf): <input type="number" step="5" id="vlt-spec-min" value="180" oninput="validateVltForm()"></label>
+              <button type="button" class="btn btn-light" onclick="addVltRows(5)">+ Add 5 Rows</button>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-light" onclick="clearVltForm()">Clear</button>
+              <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
+              <button type="button" class="btn btn-emerald" onclick="submitVltForm()">Submit to Dashboard</button>
+            </div>
           </div>
         </div>
-        <div id="submissions-list"></div>
-      </div>
-    </section>
+        <div class="card card-pad table-wrap">
+          <div class="shift-picker-bar no-print">
+            <strong>Selected Report Scope</strong>
+            <div class="shift-picker-controls">
+              <label>Shift: <select id="vlt-shift-select" onchange="updateVltBadge()"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
+              <label>Time: <input type="time" id="vlt-shift-time" value="09:00" oninput="updateVltBadge()"></label>
+            </div>
+          </div>
+          <table class="lab-table">
+            <tr>
+              <td colspan="2" style="font-weight:800; font-size:15px; text-align:center;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /> Vertical Load Testing Report (VLT)</td>
+              <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-68</td>
+            </tr>
+            <tr>
+              <td><strong>M/c No.:</strong> <input type="text" id="vlt-mc-no" class="lab-input lab-input-left"></td>
+              <td><strong>Bottle Name:</strong> <input type="text" id="vlt-bottle-name" class="lab-input lab-input-left"></td>
+              <td><strong>Date:</strong> <input type="date" id="vlt-date" class="lab-input lab-input-left"></td>
+              <td><strong>Shift / Time:</strong> <span id="vlt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 09:00</span></td>
+            </tr>
+            <tr><th>#</th><th>Mould No.</th><th>VLT (Kgf)</th><th>Remark</th></tr>
+            <tbody id="vlt-grid-body"></tbody>
+            <tr><td colspan="4"><strong>Done By:</strong> <input type="text" id="vlt-checked" class="lab-input lab-input-left"></td></tr>
+          </table>
+        </div>
+      </section>
 
-    <!-- VIEW 5: EXPORT EXCEL -->
-    <section id="view-export" class="view-section">
-      <div class="card card-pad">
-        <div class="toolbar" style="margin-bottom:14px;">
-          <div><h2 class="section-title">Export Excel Workbook</h2><p class="section-sub">Auto-generated on every test submission for the <strong>07:00 AM → next day 07:00 AM</strong> cycle.</p></div>
-          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
-        </div>
-        <div class="export-box">
-          <div id="export-status-text" class="section-sub">Auto cycle active (07:00 AM – next day 07:00 AM).</div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-emerald" onclick="generateExcelWorkbook({ mode: 'cycle', cycleDate: getCycleDateForNow(), silentToast: false })">Download Current Cycle</button>
-            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook({ mode: 'all', silentToast: false })">Download All Saved</button>
+      <!-- VIEW 4: WALL THICKNESS (DG) FORM -->
+      <section id="view-form-wt" class="view-section">
+        <div class="card card-pad no-print">
+          <div class="toolbar">
+            <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+            <div class="spec-bar">
+              <label>Min Wall (- mm): <input type="number" step="0.05" id="wt-spec-min" value="1.40" oninput="validateWtForm()"></label>
+              <label>Max Wall (+ mm): <input type="number" step="0.05" id="wt-spec-max" value="3.20" oninput="validateWtForm()"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-light" onclick="clearWtForm()">Clear</button>
+              <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
+              <button type="button" class="btn btn-emerald" onclick="submitWtForm()">Submit to Dashboard</button>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+        <div class="card card-pad table-wrap">
+          <div class="shift-picker-bar no-print">
+            <strong>Selected Report Scope</strong>
+            <div class="shift-picker-controls">
+              <label>Shift: <select id="wt-shift-select"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
+              <label>Time: <input type="time" id="wt-shift-time" value="10:30"></label>
+              <label>Method: <select id="wt-method"><option>Non Contact</option><option>Contact</option></select></label>
+            </div>
+          </div>
+          <table class="lab-table">
+            <tr>
+              <td colspan="6" style="font-weight:800; font-size:15px; text-align:center;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /> Wall Thickness Report (DG)</td>
+              <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-29</td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="wt-mc-no" class="lab-input lab-input-left"></td>
+              <td colspan="3"><strong>Job Name:</strong> <input type="text" id="wt-job-name" class="lab-input lab-input-left"></td>
+              <td colspan="3"><strong>Date:</strong> <input type="date" id="wt-date" class="lab-input lab-input-left"></td>
+            </tr>
+            <tr><th>Sec</th><th>F/R</th><th>M.No</th><th>Min</th><th>Max</th><th>Ratio</th><th>Area</th><th>Recheck</th></tr>
+            <tbody id="wt-grid-body"></tbody>
+            <tr><td colspan="8"><strong>Remarks:</strong> <input type="text" id="wt-remarks" class="lab-input lab-input-left"></td></tr>
+            <tr>
+              <td colspan="3"><strong>Done By:</strong> <input type="text" id="wt-inspector" class="lab-input lab-input-left"></td>
+              <td colspan="3"><strong>QC Supervisor:</strong> <input type="text" id="wt-supervisor" class="lab-input lab-input-left"></td>
+              <td colspan="2"><strong>Prod. Eng.:</strong> <input type="text" id="wt-engineer" class="lab-input lab-input-left"></td>
+            </tr>
+          </table>
+        </div>
+      </section>
 
-    <!-- VIEW 2: RPT FORM -->
-    <section id="view-form-rpt" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
-          <div class="spec-bar">
-            <span>Specs:</span>
-            <label>Min RPT: <input type="number" step="0.1" id="rpt-spec-min" value="14.0" oninput="validateRptForm()"></label>
-            <label>Target Wt: <input type="number" step="1" id="rpt-spec-weight" value="245" oninput="validateRptForm()"></label>
-            <label>Wt Tol (±g): <input type="number" step="0.5" id="rpt-spec-wt-tol" value="4" oninput="validateRptForm()"></label>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="clearRptForm()">Clear</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitRptForm()">Submit to Dashboard</button>
-          </div>
-        </div>
-      </div>
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Selected Report Scope</strong>
-          <div class="shift-picker-controls">
-            <label>Shift: <select id="rpt-shift-select" onchange="updateRptBadge()"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
-            <label>Time: <input type="time" id="rpt-shift-time" value="08:00" oninput="updateRptBadge()"></label>
-          </div>
-        </div>
-        <table class="lab-table">
-          <tr>
-            <td rowspan="3" colspan="2" style="text-align:center; font-weight:800;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" /><span style="font-size:10px; color:#475569;">Single-Shift RPT</span></td>
-            <td colspan="2" style="text-align:center; font-size:15px; font-weight:800;">Internal Pressure Testing Report (RPT)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-18</td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="rpt-mc-no" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Date:</strong> <input type="date" id="rpt-date" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>Bottle Name:</strong> <input type="text" id="rpt-bottle-name" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Shift / Time:</strong> <span id="rpt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 08:00</span></td>
-          </tr>
-          <tr><th>Sec #</th><th>Mould</th><th>Wt (g)</th><th>RPT</th><th colspan="2">Reading Note</th></tr>
-          <tbody id="rpt-grid-body"></tbody>
-          <tr><td><strong>Remarks</strong></td><td colspan="5"><input type="text" id="rpt-remarks" class="lab-input lab-input-left"></td></tr>
-          <tr><td><strong>Done By</strong></td><td colspan="2"><input type="text" id="rpt-checked" class="lab-input lab-input-left"></td><td><strong>Verified By</strong></td><td colspan="2"><input type="text" id="rpt-verified" class="lab-input lab-input-left"></td></tr>
-        </table>
-      </div>
-    </section>
-
-    <!-- VIEW 3: VLT FORM -->
-    <section id="view-form-vlt" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
-          <div class="spec-bar">
-            <label>Min VLT (Kgf): <input type="number" step="5" id="vlt-spec-min" value="180" oninput="validateVltForm()"></label>
-            <button type="button" class="btn btn-light" onclick="addVltRows(5)">+ Add 5 Rows</button>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="clearVltForm()">Clear</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitVltForm()">Submit to Dashboard</button>
-          </div>
-        </div>
-      </div>
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Selected Report Scope</strong>
-          <div class="shift-picker-controls">
-            <label>Shift: <select id="vlt-shift-select" onchange="updateVltBadge()"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
-            <label>Time: <input type="time" id="vlt-shift-time" value="09:00" oninput="updateVltBadge()"></label>
-          </div>
-        </div>
-        <table class="lab-table">
-          <tr>
-            <td colspan="2" style="font-weight:800; font-size:15px; text-align:center;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /> Vertical Load Testing Report (VLT)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-68</td>
-          </tr>
-          <tr>
-            <td><strong>M/c No.:</strong> <input type="text" id="vlt-mc-no" class="lab-input lab-input-left"></td>
-            <td><strong>Bottle Name:</strong> <input type="text" id="vlt-bottle-name" class="lab-input lab-input-left"></td>
-            <td><strong>Date:</strong> <input type="date" id="vlt-date" class="lab-input lab-input-left"></td>
-            <td><strong>Shift / Time:</strong> <span id="vlt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 09:00</span></td>
-          </tr>
-          <tr><th>#</th><th>Mould No.</th><th>VLT (Kgf)</th><th>Remark</th></tr>
-          <tbody id="vlt-grid-body"></tbody>
-          <tr><td colspan="4"><strong>Done By:</strong> <input type="text" id="vlt-checked" class="lab-input lab-input-left"></td></tr>
-        </table>
-      </div>
-    </section>
-
-    <!-- VIEW 4: WALL THICKNESS (DG) FORM -->
-    <section id="view-form-wt" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
-          <div class="spec-bar">
-            <label>Min Wall (- mm): <input type="number" step="0.05" id="wt-spec-min" value="1.40" oninput="validateWtForm()"></label>
-            <label>Max Wall (+ mm): <input type="number" step="0.05" id="wt-spec-max" value="3.20" oninput="validateWtForm()"></label>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="clearWtForm()">Clear</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitWtForm()">Submit to Dashboard</button>
-          </div>
-        </div>
-      </div>
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Selected Report Scope</strong>
-          <div class="shift-picker-controls">
-            <label>Shift: <select id="wt-shift-select"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
-            <label>Time: <input type="time" id="wt-shift-time" value="10:30"></label>
-            <label>Method: <select id="wt-method"><option>Non Contact</option><option>Contact</option></select></label>
-          </div>
-        </div>
-        <table class="lab-table">
-          <tr>
-            <td colspan="6" style="font-weight:800; font-size:15px; text-align:center;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /> Wall Thickness Report (DG)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-29</td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="wt-mc-no" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Job Name:</strong> <input type="text" id="wt-job-name" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Date:</strong> <input type="date" id="wt-date" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr><th>Sec</th><th>F/R</th><th>M.No</th><th>Min</th><th>Max</th><th>Ratio</th><th>Area</th><th>Recheck</th></tr>
-          <tbody id="wt-grid-body"></tbody>
-          <tr><td colspan="8"><strong>Remarks:</strong> <input type="text" id="wt-remarks" class="lab-input lab-input-left"></td></tr>
-          <tr>
-            <td colspan="3"><strong>Done By:</strong> <input type="text" id="wt-inspector" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>QC Supervisor:</strong> <input type="text" id="wt-supervisor" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Prod. Eng.:</strong> <input type="text" id="wt-engineer" class="lab-input lab-input-left"></td>
-          </tr>
-        </table>
-      </div>
-    </section>
-
-    <!-- VIEW 4B: IMPACT RESISTANCE TEST REPORT (L4-39) -->
-    <section id="view-form-imp" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
-          <div class="spec-bar">
-            <label>Set Angle (cm/sec): <input type="number" step="0.5" id="imp-set-angle" value="18.0"></label>
-            <button type="button" class="btn btn-light" onclick="addImpRows(10)">+ Add 10 Rows</button>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="clearImpForm()">Clear</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitImpForm()">Submit to Dashboard</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card card-pad table-wrap">
-        <table class="lab-table" style="min-width: 820px;">
-          <tr>
-            <td rowspan="3" colspan="2" style="text-align:center; font-weight:800;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" /><span style="font-size:10px; color:#475569;">Haldyn Glass Ltd.</span></td>
-            <td colspan="5" style="text-align:center; font-size:16px; font-weight:800;">IMPACT RESISTANCE TEST REPORT</td>
-            <td><strong>Doc No.</strong></td>
-            <td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-39</td>
-          </tr>
-          <tr>
-            <td colspan="5"><strong>Bottle Description:</strong> <input type="text" id="imp-bottle-desc" class="lab-input lab-input-left" placeholder="Enter bottle description"></td>
-            <td><strong>Rev. / Eff.</strong></td>
-            <td style="font-family:var(--font-mono); font-size:11px;">01-02-25</td>
-          </tr>
-          <tr>
-            <td colspan="3"><strong>M/C NO.:</strong> <input type="text" id="imp-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-04"></td>
-            <td colspan="2"><strong>DATE:</strong> <input type="date" id="imp-date" class="lab-input lab-input-left"></td>
-            <td><strong>SHIFT:</strong></td>
-            <td>
-              <select id="imp-shift-select" class="lab-select" onchange="updateImpBadge()">
-                <option value="Shift A">Shift A</option>
-                <option value="Shift B">Shift B</option>
-                <option value="Shift C">Shift C</option>
-              </select>
-            </td>
-          </tr>
-          <tr>
-            <td colspan="4"><strong>SET ANGLE (cm/sec):</strong> <input type="text" id="imp-angle-display" class="lab-input lab-input-left" placeholder="Matches spec bar or custom"></td>
-            <td colspan="3"><strong>TIME:</strong> <input type="time" id="imp-shift-time" value="11:00" class="lab-input" onchange="updateImpBadge()"></td>
-            <td colspan="2" style="font-family:var(--font-mono); font-weight:800; text-align:center;"><span id="imp-shift-badge">Shift A @ 11:00</span></td>
-          </tr>
-          <tr>
-            <th rowspan="2">M.No</th>
-            <th colspan="4">(Shoulder)</th>
-            <th colspan="4">(Bottom)</th>
-          </tr>
-          <tr>
-            <th>Major</th>
-            <th>Minor</th>
-            <th>Major</th>
-            <th>Minor</th>
-            <th>Major</th>
-            <th>Minor</th>
-            <th>Major</th>
-            <th>Minor</th>
-          </tr>
-          <tbody id="imp-grid-body"></tbody>
-          <tr>
-            <td><strong>Remarks:</strong></td>
-            <td colspan="8"><input type="text" id="imp-remarks" class="lab-input lab-input-left" placeholder="Enter remarks"></td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>Checked By:</strong> <input type="text" id="imp-checked-by" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Approved By:</strong> <input type="text" id="imp-approved-by" class="lab-input lab-input-left"></td>
-            <td colspan="4" style="font-family:var(--font-mono); font-size:11px; color:#475569;">Prepared: Anmol Gupta | Approved: Suhas Jagtap</td>
-          </tr>
-        </table>
-      </div>
-    </section>
-
-    <!-- VIEW 6: ANNEALING STATUS FORM -->
-    <section id="view-form-ann" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="selectAllAnnLines(true)">Select All Lines</button>
-            <button type="button" class="btn btn-light" onclick="selectAllAnnLines(false)">Clear Lines</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitAnnForm()">Submit to Dashboard</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Selected Report Scope</strong>
-          <div class="shift-picker-controls">
-            <label>Shift:
-              <select id="ann-shift-select" onchange="updateAnnBadge()">
-                <option value="Shift A">Shift A</option>
-                <option value="Shift B">Shift B</option>
-                <option value="Shift C">Shift C</option>
-              </select>
-            </label>
-            <label>Time: <input type="time" id="ann-shift-time" value="07:35" oninput="updateAnnBadge()"></label>
+      <!-- VIEW 4B: IMPACT RESISTANCE TEST REPORT (L4-39) -->
+      <section id="view-form-imp" class="view-section">
+        <div class="card card-pad no-print">
+          <div class="toolbar">
+            <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+            <div class="spec-bar">
+              <label>Set Angle (cm/sec): <input type="number" step="0.5" id="imp-set-angle" value="18.0"></label>
+              <button type="button" class="btn btn-light" onclick="addImpRows(10)">+ Add 10 Rows</button>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-light" onclick="clearImpForm()">Clear</button>
+              <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
+              <button type="button" class="btn btn-emerald" onclick="submitImpForm()">Submit to Dashboard</button>
+            </div>
           </div>
         </div>
 
-        <div class="line-selector-box no-print">
-          <strong style="font-size:12px;">Select Lines:</strong>
-          <div id="ann-line-chips" class="line-chips"></div>
+        <div class="card card-pad table-wrap">
+          <table class="lab-table" style="min-width: 820px;">
+            <tr>
+              <td rowspan="3" colspan="2" style="text-align:center; font-weight:800;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" /><span style="font-size:10px; color:#475569;">Haldyn Glass Ltd.</span></td>
+              <td colspan="5" style="text-align:center; font-size:16px; font-weight:800;">IMPACT RESISTANCE TEST REPORT</td>
+              <td><strong>Doc No.</strong></td>
+              <td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-39</td>
+            </tr>
+            <tr>
+              <td colspan="5"><strong>Bottle Description:</strong> <input type="text" id="imp-bottle-desc" class="lab-input lab-input-left" placeholder="Enter bottle description"></td>
+              <td><strong>Rev. / Eff.</strong></td>
+              <td style="font-family:var(--font-mono); font-size:11px;">01-02-25</td>
+            </tr>
+            <tr>
+              <td colspan="3"><strong>M/C NO.:</strong> <input type="text" id="imp-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-04"></td>
+              <td colspan="2"><strong>DATE:</strong> <input type="date" id="imp-date" class="lab-input lab-input-left"></td>
+              <td><strong>SHIFT:</strong></td>
+              <td>
+                <select id="imp-shift-select" class="lab-select" onchange="updateImpBadge()">
+                  <option value="Shift A">Shift A</option>
+                  <option value="Shift B">Shift B</option>
+                  <option value="Shift C">Shift C</option>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="4"><strong>SET ANGLE (cm/sec):</strong> <input type="text" id="imp-angle-display" class="lab-input lab-input-left" placeholder="Matches spec bar or custom"></td>
+              <td colspan="3"><strong>TIME:</strong> <input type="time" id="imp-shift-time" value="11:00" class="lab-input" onchange="updateImpBadge()"></td>
+              <td colspan="2" style="font-family:var(--font-mono); font-weight:800; text-align:center;"><span id="imp-shift-badge">Shift A @ 11:00</span></td>
+            </tr>
+            <tr>
+              <th rowspan="2">M.No</th>
+              <th colspan="4">(Shoulder)</th>
+              <th colspan="4">(Bottom)</th>
+            </tr>
+            <tr>
+              <th>Major</th>
+              <th>Minor</th>
+              <th>Major</th>
+              <th>Minor</th>
+              <th>Major</th>
+              <th>Minor</th>
+              <th>Major</th>
+              <th>Minor</th>
+            </tr>
+            <tbody id="imp-grid-body"></tbody>
+            <tr>
+              <td><strong>Remarks:</strong></td>
+              <td colspan="8"><input type="text" id="imp-remarks" class="lab-input lab-input-left" placeholder="Enter remarks"></td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>Checked By:</strong> <input type="text" id="imp-checked-by" class="lab-input lab-input-left"></td>
+              <td colspan="3"><strong>Approved By:</strong> <input type="text" id="imp-approved-by" class="lab-input lab-input-left"></td>
+              <td colspan="4" style="font-family:var(--font-mono); font-size:11px; color:#475569;">Prepared: Anmol Gupta | Approved: Suhas Jagtap</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 6: ANNEALING STATUS FORM -->
+      <section id="view-form-ann" class="view-section">
+        <div class="card card-pad no-print">
+          <div class="toolbar">
+            <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+            <div class="btn-row">
+              <button type="button" class="btn btn-light" onclick="selectAllAnnLines(true)">Select All Lines</button>
+              <button type="button" class="btn btn-light" onclick="selectAllAnnLines(false)">Clear Lines</button>
+              <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
+              <button type="button" class="btn btn-emerald" onclick="submitAnnForm()">Submit to Dashboard</button>
+            </div>
+          </div>
         </div>
 
-        <table class="lab-table">
-          <tr>
-            <td colspan="2" style="font-weight:800; font-size:15px; text-align:center;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /> Annealing Status (L / M / R)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-ANN</td>
-          </tr>
-          <tr>
-            <td><strong>Selected Lines:</strong> <span id="ann-selected-lines-text" style="font-family:var(--font-mono); font-weight:700;">Line-41, Line-42, Line-44, Line-45</span></td>
-            <td><strong>Date:</strong> <input type="date" id="ann-date" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Shift / Time:</strong> <span id="ann-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 07:35</span></td>
-          </tr>
-          <tr><th>Line</th><th>L</th><th>M</th><th>R</th></tr>
-          <tbody id="ann-grid-body"></tbody>
-          <tr><td><strong>Done By</strong></td><td colspan="3"><input type="text" id="ann-done-by" class="lab-input lab-input-left" placeholder="Enter name"></td></tr>
-        </table>
-      </div>
-    </section>
-  </main>
+        <div class="card card-pad table-wrap">
+          <div class="shift-picker-bar no-print">
+            <strong>Selected Report Scope</strong>
+            <div class="shift-picker-controls">
+              <label>Shift:
+                <select id="ann-shift-select" onchange="updateAnnBadge()">
+                  <option value="Shift A">Shift A</option>
+                  <option value="Shift B">Shift B</option>
+                  <option value="Shift C">Shift C</option>
+                </select>
+              </label>
+              <label>Time: <input type="time" id="ann-shift-time" value="07:35" oninput="updateAnnBadge()"></label>
+            </div>
+          </div>
 
-  <footer class="app-footer no-print">
-    <div class="footer-inner">
-      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — QAD Lab Portal (Auto 07:00–07:00 Excel)</div>
-      <div style="font-family:var(--font-mono); font-size:11px;">L4-18 (RPT) • L4-68 (VLT) • L4-29 (DG) • L4-39 (IMP) • ANN</div>
-    </div>
-  </footer>
+          <div class="line-selector-box no-print">
+            <strong style="font-size:12px;">Select Lines:</strong>
+            <div id="ann-line-chips" class="line-chips"></div>
+          </div>
+
+          <table class="lab-table">
+            <tr>
+              <td colspan="2" style="font-weight:800; font-size:15px; text-align:center;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /> Annealing Status (L / M / R)</td>
+              <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-ANN</td>
+            </tr>
+            <tr>
+              <td><strong>Selected Lines:</strong> <span id="ann-selected-lines-text" style="font-family:var(--font-mono); font-weight:700;">Line-41, Line-42, Line-44, Line-45</span></td>
+              <td><strong>Date:</strong> <input type="date" id="ann-date" class="lab-input lab-input-left"></td>
+              <td colspan="2"><strong>Shift / Time:</strong> <span id="ann-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 07:35</span></td>
+            </tr>
+            <tr><th>Line</th><th>L</th><th>M</th><th>R</th></tr>
+            <tbody id="ann-grid-body"></tbody>
+            <tr><td><strong>Done By</strong></td><td colspan="3"><input type="text" id="ann-done-by" class="lab-input lab-input-left" placeholder="Enter name"></td></tr>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer no-print">
+      <div class="footer-inner">
+        <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — QAD Lab Portal (Auto 07:00–07:00 Excel)</div>
+        <div style="font-family:var(--font-mono); font-size:11px;">L4-18 (RPT) • L4-68 (VLT) • L4-29 (DG) • L4-39 (IMP) • ANN</div>
+      </div>
+    </footer>
+  </div>
 
   <!-- SHARE MODAL -->
   <div id="share-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
@@ -599,6 +657,7 @@
       'use strict';
 
       const STORAGE_KEY = 'haldyn_qa_reports_v4';
+      const SESSION_KEY = 'haldyn_qad_session_v1';
       const LOGO_SRC = 'ss.jpg';
       const ALL_LINES = ['Line-30', 'Line-31', 'Line-32', 'Line-34', 'Line-35', 'Line-41', 'Line-42', 'Line-44', 'Line-45'];
       const DEFAULT_SELECTED_LINES = ['Line-41', 'Line-42', 'Line-44', 'Line-45'];
@@ -615,6 +674,65 @@
       let lastOpenKey = '';
       let lastOpenTime = 0;
       let cachedLogoImg = null;
+
+      function readSession() {
+        try {
+          const raw = sessionStorage.getItem(SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function writeSession(session) {
+        try {
+          if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+          else sessionStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+      }
+
+      function applySessionState() {
+        const session = readSession();
+        const loginScreen = document.getElementById('login-screen');
+        const portalShell = document.getElementById('portal-shell');
+        const badge = document.getElementById('session-user-badge');
+        if (session && session.user) {
+          loginScreen.classList.remove('is-active');
+          portalShell.classList.add('is-active');
+          badge.textContent = 'Signed in: ' + session.user + (session.shift ? ' (' + session.shift + ')' : '');
+        } else {
+          portalShell.classList.remove('is-active');
+          loginScreen.classList.add('is-active');
+        }
+      }
+
+      window.loginPortal = function (event) {
+        if (event) event.preventDefault();
+        const userInput = document.getElementById('login-user');
+        const passInput = document.getElementById('login-pass');
+        const shiftInput = document.getElementById('login-shift');
+        const errBox = document.getElementById('login-error');
+
+        const user = (userInput.value || '').trim();
+        const pass = (passInput.value || '').trim();
+        if (!user || !pass) {
+          errBox.classList.add('is-visible');
+          return;
+        }
+        errBox.classList.remove('is-visible');
+        writeSession({ user: user, shift: shiftInput.value, loggedInAt: Date.now() });
+        passInput.value = '';
+        applySessionState();
+        window.switchView('dashboard', false);
+        showToast('Signed In', 'Welcome, ' + user + '.');
+      };
+
+      window.logoutPortal = function () {
+        writeSession(null);
+        document.getElementById('login-pass').value = '';
+        document.getElementById('login-error').classList.remove('is-visible');
+        applySessionState();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Logged Out', 'Returned to login page. Saved reports remain intact.');
+      };
 
       function formatLocalISO(dateObj) {
         return dateObj.getFullYear() + '-' +
@@ -1304,6 +1422,7 @@
           return r;
         });
         renderDashboard();
+        applySessionState();
       });
     })();
   </script>
