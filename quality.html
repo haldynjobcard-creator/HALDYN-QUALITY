@@ -4,23 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Haldyn Glass Ltd. — Quality Lab &amp; Testing Dashboard</title>
+  <script src="qa-shared.js"></script>
   <style>
     :root {
       --bg: #eef2f6;
       --surface: #ffffff;
-      --surface-alt: #f8fafc;
       --navy: #0f172a;
       --slate: #1e293b;
       --muted: #64748b;
       --border: #cbd5e1;
-      --border-dark: #334155;
       --accent: #0284c7;
-      --accent-soft: #e0f2fe;
       --indigo: #4f46e5;
       --emerald: #059669;
       --rose: #dc2626;
       --rose-bg: #fee2e2;
-      --amber: #d97706;
       --amber-bg: #fef3c7;
       --ok-bg: #ecfdf5;
       --ok-text: #065f46;
@@ -33,12 +30,11 @@
     html, body { margin: 0; padding: 0; min-height: 100%; font-family: var(--font-sans); background: var(--bg); color: var(--navy); }
     body { display: flex; flex-direction: column; }
 
-    .app-header { background: var(--navy); color: #ffffff; border-bottom: 1px solid #1e293b; }
+    .app-header { background: var(--navy); color: #ffffff; border-bottom: 1px solid #1e293b; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18); }
     .header-top { max-width: 1320px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
     .brand { display: flex; align-items: center; gap: 14px; cursor: pointer; }
     .brand-logo { height: 52px; min-width: 52px; border-radius: 12px; background: #ffffff; padding: 5px 10px; display: flex; align-items: center; justify-content: center; }
-    .brand-logo img { height: 40px; width: auto; max-width: 150px; object-fit: contain; }
-    .form-logo-img { height: 30px; width: auto; object-fit: contain; vertical-align: middle; }
+    .brand-logo img { height: 40px; width: auto; max-width: 150px; object-fit: contain; display: block; }
     .brand-title-row { display: flex; align-items: center; gap: 8px; }
     .brand-title { margin: 0; font-size: 20px; font-weight: 800; }
     .brand-pill { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: rgba(2, 132, 199, 0.25); color: #7dd3fc; border: 1px solid rgba(125, 211, 252, 0.35); }
@@ -55,35 +51,38 @@
     .radio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
 
     .radio-card { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #ffffff; color: var(--navy); border: 2px solid #cbd5e1; border-radius: var(--radius); padding: 11px 14px; cursor: pointer; user-select: none; }
+    .radio-card:hover { border-color: var(--accent); }
     .radio-card input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
-    .radio-card.is-selected { border-color: var(--accent); background: #e0f2fe; }
-    .radio-card.is-selected-history { border-color: var(--emerald); background: #d1fae5; }
-    .radio-card.is-selected-export { border-color: var(--indigo); background: #e0e7ff; }
+    .radio-card.is-selected { border-color: var(--accent); background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); }
+    .radio-card.is-selected-history { border-color: var(--emerald); background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); }
+    .radio-card.is-selected-export { border-color: var(--indigo); background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%); }
     .radio-left { display: flex; align-items: center; gap: 10px; }
-    .radio-indicator { width: 16px; height: 16px; border-radius: 999px; border: 2px solid #64748b; background: #ffffff; }
+    .radio-indicator { width: 16px; height: 16px; border-radius: 999px; border: 2px solid #64748b; background: #ffffff; flex-shrink: 0; }
     .radio-card.is-selected .radio-indicator { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--accent); }
     .radio-card.is-selected-history .radio-indicator { border-color: var(--emerald); box-shadow: inset 0 0 0 4px var(--emerald); }
     .radio-card.is-selected-export .radio-indicator { border-color: var(--indigo); box-shadow: inset 0 0 0 4px var(--indigo); }
-    .radio-name { font-size: 13px; font-weight: 800; }
+    .radio-name { font-size: 13px; font-weight: 800; line-height: 1.2; }
     .radio-doc { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
     .radio-tag { font-family: var(--font-mono); font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: #f1f5f9; color: var(--slate); }
 
     .main-container { flex: 1; max-width: 1320px; width: 100%; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .guide-banner { background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: var(--radius); padding: 12px 16px; font-size: 12.5px; color: #0c4a6e; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); overflow: hidden; }
     .card-pad { padding: 18px 20px; }
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .section-title { margin: 0; font-size: 18px; font-weight: 800; }
     .section-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
     .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid transparent; border-radius: 11px; padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-indigo { background: var(--indigo); color: #fff; }
-    .btn-emerald { background: var(--emerald); color: #fff; }
-    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-primary { background: var(--accent); color: #ffffff; }
+    .btn-indigo { background: var(--indigo); color: #ffffff; }
+    .btn-emerald { background: var(--emerald); color: #ffffff; }
+    .btn-dark { background: var(--navy); color: #ffffff; }
     .btn-light { background: #f1f5f9; color: var(--navy); border-color: var(--border); }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-    .kpi-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .kpi-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
     .kpi-value { margin-top: 8px; font-family: var(--font-mono); font-size: 30px; font-weight: 800; }
     .kpi-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
     .pill { display: inline-block; padding: 2px 8px; border-radius: 7px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; background: #f1f5f9; color: var(--slate); }
@@ -91,65 +90,49 @@
     .pill-high { background: var(--amber-bg); color: #92400e; }
     .pill-ok { background: var(--ok-bg); color: var(--ok-text); }
 
-    .defect-header { background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #0f172a 100%); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .defect-header { background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #0f172a 100%); color: #ffffff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .defect-header h3 { margin: 0; font-size: 14px; font-weight: 800; }
     .defect-header p { margin: 2px 0 0; font-size: 11px; color: #fecaca; }
 
     .table-wrap { width: 100%; overflow-x: auto; }
     table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    table.data-table th, table.data-table td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-    table.data-table th { background: #f8fafc; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+    table.data-table th, table.data-table td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    table.data-table th { background: #f8fafc; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--slate); }
 
     .history-item { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .history-item:last-child { border-bottom: none; }
     .history-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
     .history-title { margin-top: 6px; font-size: 14px; font-weight: 800; }
     .history-sub { margin-top: 3px; font-size: 12px; color: var(--muted); }
 
-    .export-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-    .toggle-row { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--indigo); }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-card { background: #ffffff; border-radius: 16px; max-width: 960px; width: 100%; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; }
+    .modal-head { background: var(--navy); color: #ffffff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .photo-preview-box { background: #e2e8f0; border: 1px solid var(--border); border-radius: 12px; padding: 12px; overflow: auto; }
+    .photo-preview-box img { display: block; width: 100%; height: auto; border-radius: 8px; background: #ffffff; }
+    .summary-textarea { width: 100%; min-height: 110px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: var(--font-mono); font-size: 11.5px; background: #f8fafc; }
 
-    .spec-bar { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; }
-    .spec-bar input[type="number"] { width: 76px; text-align: center; padding: 5px 8px; border: 1px solid #94a3b8; border-radius: 7px; font-family: var(--font-mono); font-weight: 700; }
-
-    .shift-picker-bar { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: #1e3a8a; }
-    .shift-picker-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .shift-picker-controls label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-    .shift-picker-controls select, .shift-picker-controls input[type="time"] { padding: 6px 10px; border: 1px solid #60a5fa; border-radius: 8px; background: #fff; font-family: var(--font-mono); font-weight: 700; }
-
-    .lab-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 12px; background: #fff; }
-    .lab-table th, .lab-table td { border: 1px solid var(--border-dark); padding: 6px 8px; }
-    .lab-table th { background: #e2e8f0; font-weight: 800; text-align: center; }
-    .lab-input { width: 100%; border: none; background: transparent; outline: none; font-family: var(--font-mono); font-size: 12px; text-align: center; padding: 2px; }
-    .lab-input:focus { background: var(--accent-soft); }
-    .lab-input-left { text-align: left; font-family: var(--font-sans); }
-    .cell-critical-low { background: var(--rose-bg) !important; color: #991b1b !important; font-weight: 800; }
-    .cell-critical-high { background: var(--amber-bg) !important; color: #92400e !important; font-weight: 800; }
-    .cell-ok { background: var(--ok-bg) !important; color: var(--ok-text) !important; }
-
-    .view-section { display: none; }
-    .view-section.is-active { display: flex; flex-direction: column; gap: 18px; }
-
-    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: var(--navy); color: #fff; border-left: 4px solid #34d399; border-radius: 12px; padding: 12px 16px; display: none; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: var(--navy); color: #ffffff; border-left: 4px solid #34d399; border-radius: 12px; padding: 12px 16px; display: none; }
     .toast.is-visible { display: block; }
     .toast-title { font-size: 12.5px; font-weight: 800; }
     .toast-msg { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
 
-    .app-footer { background: #fff; border-top: 1px solid var(--border); padding: 14px 20px; font-size: 12px; color: var(--muted); }
+    .app-footer { background: #ffffff; border-top: 1px solid var(--border); padding: 14px 20px; font-size: 12px; color: var(--muted); }
     .footer-inner { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
 
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #fff !important; }
-      .card { border: none !important; }
-    }
+    @media print { .no-print { display: none !important; } body { background: #ffffff !important; } }
   </style>
 </head>
 <body>
   <header class="app-header no-print">
     <div class="header-top">
-      <div class="brand" onclick="openPage('dashboard')">
-        <div class="brand-logo"><img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." /></div>
+      <div class="brand" onclick="location.reload()">
+        <div class="brand-logo">
+          <img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." />
+        </div>
         <div>
           <div class="brand-title-row">
             <h1 class="brand-title">Haldyn Glass Ltd.</h1>
@@ -158,6 +141,7 @@
           <p class="brand-sub">Quality Assurance &amp; Physical Lab Testing Dashboard</p>
         </div>
       </div>
+
       <div class="clock-box">
         <div id="live-clock" class="clock-time">--:--:-- --</div>
         <div id="live-date" class="clock-date">-- --- ----</div>
@@ -166,7 +150,10 @@
 
     <div class="selector-bar">
       <div class="selector-inner">
-        <div class="selector-label"><span class="selector-dot"></span><span>Test &amp; History Selector (Opens Dedicated Page)</span></div>
+        <div class="selector-label">
+          <span class="selector-dot"></span>
+          <span>Test &amp; History Selector (Each Opens a Separate Page)</span>
+        </div>
         <div class="radio-grid" role="radiogroup" aria-label="Test and History Selector">
           <label class="radio-card" data-radio-card="rpt" onclick="handleRadioClick(event, 'rpt')">
             <input type="radio" name="labTestSelector" value="rpt">
@@ -185,12 +172,12 @@
           </label>
           <label class="radio-card" data-radio-card="history" onclick="handleRadioClick(event, 'history')">
             <input type="radio" name="labTestSelector" value="history">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">4. Tests History</div><div class="radio-doc">Locked Submitted Sheets</div></div></div>
+            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">4. Tests History</div><div class="radio-doc">Separate Locked History Page</div></div></div>
             <span class="radio-tag">LOG</span>
           </label>
           <label class="radio-card" data-radio-card="export" onclick="handleRadioClick(event, 'export')">
             <input type="radio" name="labTestSelector" value="export">
-            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">5. Export Excel</div><div class="radio-doc">Auto + Manual Exact Format</div></div></div>
+            <div class="radio-left"><span class="radio-indicator"></span><div><div class="radio-name">5. Export Excel</div><div class="radio-doc">Separate Export &amp; Auto-Sync Page</div></div></div>
             <span class="radio-tag">XLS</span>
           </label>
         </div>
@@ -199,244 +186,139 @@
   </header>
 
   <main class="main-container">
-    <!-- PAGE 1: DASHBOARD -->
-    <section id="view-dashboard" class="view-section is-active">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <div>
-            <h2 class="section-title">Daily QA Executive Summary &amp; Defect Monitor</h2>
-            <p class="section-sub">Shifts <strong>A</strong>, <strong>B</strong>, and <strong>C</strong> synced with auto test conduction time.</p>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook(false)">Generate Excel</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Summary</button>
-          </div>
+    <div class="guide-banner no-print">
+      <strong>Separate-Page Mode:</strong> Clicking any test, <strong>Tests History</strong>, or <strong>Export Excel</strong> opens its own dedicated page with <strong>Shift A / B / C</strong> and auto-recorded conduction time. This dashboard stays synced automatically.
+    </div>
+
+    <div class="card card-pad no-print">
+      <div class="toolbar">
+        <div>
+          <h2 class="section-title">Daily QA Executive Summary &amp; Defect Monitor</h2>
+          <p class="section-sub">Shifts <strong>A</strong>, <strong>B</strong>, and <strong>C</strong> with automatic <strong>(-)</strong> below-min and <strong>(+)</strong> above-max defect detection.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-indigo" onclick="exportDashboardExcel()">Generate Excel</button>
+          <button type="button" class="btn btn-emerald" onclick="openExecutiveShareModal()">Share to Head</button>
+          <button type="button" class="btn btn-light" onclick="copyExecutiveSummary()">Copy Summary</button>
+          <button type="button" class="btn btn-dark" onclick="window.print()">Print Summary</button>
         </div>
       </div>
+    </div>
 
-      <div class="kpi-grid">
-        <div class="card card-pad"><div class="kpi-label">Test Reports Logged</div><div id="kpi-total-reports" class="kpi-value">0</div><div id="kpi-breakdown" class="kpi-meta"></div></div>
-        <div class="card card-pad"><div class="kpi-label">Readings Checked</div><div id="kpi-total-readings" class="kpi-value">0</div><div class="kpi-meta">Across submitted sheets</div></div>
-        <div class="card card-pad"><div class="kpi-label">Within-Spec Pass Rate</div><div id="kpi-pass-rate" class="kpi-value" style="color:var(--emerald);">100%</div><div id="kpi-pass-count" class="kpi-meta"></div></div>
-        <div class="card card-pad" style="border-color:#fecaca;"><div class="kpi-label" style="color:#991b1b;">Critical Defects (+/-)</div><div id="kpi-critical-count" class="kpi-value" style="color:var(--rose);">0</div><div id="kpi-critical-split" class="kpi-meta"></div></div>
-      </div>
-
-      <div class="card" style="border-color:#fecaca;">
-        <div class="defect-header">
-          <div><h3>Critical Readings &amp; Out-of-Spec Defects Monitor (+/-)</h3><p>Automatic alerts for below-min (-) or above-max (+) readings</p></div>
-          <span id="critical-badge-pill" class="pill pill-low">0 ALERTS</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Test</th><th>M/c &amp; Job</th><th>Shift &amp; Time</th><th>Location</th><th>Parameter</th><th>Measured / Spec</th><th>Deviation</th><th>Status</th></tr></thead>
-            <tbody id="critical-defects-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- PAGE 4: HISTORY -->
-    <section id="view-history" class="view-section">
-      <div class="card">
-        <div class="card-pad toolbar" style="border-bottom:1px solid #e2e8f0;">
-          <div><h2 class="section-title">Tests History Page (Locked Read-Only)</h2><p class="section-sub">Shows Shift A / B / C and auto-recorded conduction time.</p></div>
-          <div class="btn-row no-print">
-            <select id="filter-test-type" onchange="renderHistoryPage()" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);font-size:12px;font-weight:700;">
-              <option value="ALL">All Test Types</option>
-              <option value="RPT">RPT</option>
-              <option value="VLT">VLT</option>
-              <option value="WT">Wall Thickness (DG)</option>
-            </select>
-            <button type="button" class="btn btn-light" onclick="openPage('dashboard')">Dashboard</button>
-          </div>
-        </div>
-        <div id="submissions-list"></div>
-      </div>
-    </section>
-
-    <!-- PAGE 5: EXPORT EXCEL -->
-    <section id="view-export" class="view-section">
+    <div class="kpi-grid">
       <div class="card card-pad">
-        <div class="toolbar" style="margin-bottom:14px;">
-          <div><h2 class="section-title">Export Excel Page</h2><p class="section-sub">Exact IMS/QAD multi-sheet Excel format with auto-sync after every shift test.</p></div>
-          <button type="button" class="btn btn-light" onclick="openPage('dashboard')">Dashboard</button>
-        </div>
-        <div class="export-box">
-          <div>
-            <label class="toggle-row"><input type="checkbox" id="auto-export-toggle" onchange="toggleAutoExport()"><span>Auto-generate Excel every time a test is submitted</span></label>
-            <div id="export-status-text" class="section-sub" style="margin-top:6px;">Auto-export is ON by default.</div>
-          </div>
-          <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook(false)">Generate Excel Now</button>
-        </div>
+        <div class="kpi-label">Test Reports Logged</div>
+        <div id="kpi-total-reports" class="kpi-value">0</div>
+        <div id="kpi-breakdown" class="kpi-meta"><span class="pill">RPT: 0</span><span class="pill">VLT: 0</span><span class="pill">DG: 0</span></div>
       </div>
-    </section>
+      <div class="card card-pad">
+        <div class="kpi-label">Readings Checked</div>
+        <div id="kpi-total-readings" class="kpi-value">0</div>
+        <div class="kpi-meta">Across submitted Shift A/B/C sheets</div>
+      </div>
+      <div class="card card-pad">
+        <div class="kpi-label">Within-Spec Pass Rate</div>
+        <div id="kpi-pass-rate" class="kpi-value" style="color:var(--emerald);">100%</div>
+        <div id="kpi-pass-count" class="kpi-meta">0 within tolerance</div>
+      </div>
+      <div class="card card-pad" style="border-color:#fecaca;">
+        <div class="kpi-label" style="color:#991b1b;">Critical Defects (+/-)</div>
+        <div id="kpi-critical-count" class="kpi-value" style="color:var(--rose);">0</div>
+        <div id="kpi-critical-split" class="kpi-meta"><span class="pill pill-low">0 Low (-)</span><span class="pill pill-high">0 High (+)</span></div>
+      </div>
+    </div>
 
-    <!-- PAGE 2: RPT FORM -->
-    <section id="view-form-rpt" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="openPage('dashboard')">Dashboard</button>
-          <div class="spec-bar">
-            <label>Min RPT: <input type="number" step="0.1" id="rpt-spec-min" value="14.0" oninput="validateRptForm()"></label>
-            <label>Target Wt: <input type="number" step="1" id="rpt-spec-weight" value="245" oninput="validateRptForm()"></label>
-            <label>Wt Tol (±g): <input type="number" step="0.5" id="rpt-spec-wt-tol" value="4" oninput="validateRptForm()"></label>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="stampAutoTime('RPT')">Stamp Now</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitRptForm()">Submit &amp; Sync</button>
-          </div>
+    <div class="card" style="border-color:#fecaca;">
+      <div class="defect-header">
+        <div>
+          <h3>Critical Readings &amp; Out-of-Spec Defects Monitor (+/-)</h3>
+          <p>Automatic alerts for readings below minimum (-) or above maximum (+) limits</p>
         </div>
+        <span id="critical-badge-pill" class="pill pill-low">0 ALERTS</span>
       </div>
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Shift &amp; Auto Conduction Time</strong>
-          <div class="shift-picker-controls">
-            <label>Shift: <select id="rpt-shift-select" onchange="syncShiftAutoTime('RPT')"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
-            <label>Time (Auto): <input type="time" id="rpt-shift-time"></label>
-          </div>
-        </div>
-        <table class="lab-table">
-          <tr>
-            <td rowspan="3" colspan="2" style="text-align:center;font-weight:800;"><img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block;margin:0 auto 4px;height:36px;" />RPT Sheet</td>
-            <td colspan="2" style="text-align:center;font-size:15px;font-weight:800;">Internal Pressure Testing Report (RPT)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono);font-weight:700;">HGL-IMS-QAD-L4-18</td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="rpt-mc-no" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Date:</strong> <input type="date" id="rpt-date" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>Bottle Name:</strong> <input type="text" id="rpt-bottle-name" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Shift / Time:</strong> <span id="rpt-shift-badge" style="font-family:var(--font-mono);font-weight:800;">Shift A @ --:--</span></td>
-          </tr>
-          <tr><th>Sec #</th><th>Mould</th><th>Wt (g)</th><th>RPT</th><th colspan="2">Reading Note</th></tr>
-          <tbody id="rpt-grid-body"></tbody>
-          <tr><td><strong>Remarks</strong></td><td colspan="5"><input type="text" id="rpt-remarks" class="lab-input lab-input-left"></td></tr>
-          <tr><td><strong>Checked By</strong></td><td colspan="2"><input type="text" id="rpt-checked" class="lab-input lab-input-left"></td><td><strong>Verified By</strong></td><td colspan="2"><input type="text" id="rpt-verified" class="lab-input lab-input-left"></td></tr>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Test</th><th>M/c &amp; Job</th><th>Shift &amp; Time</th><th>Location</th><th>Parameter</th><th>Measured / Spec</th><th>Deviation (+/-)</th><th>Status</th></tr>
+          </thead>
+          <tbody id="critical-defects-tbody"></tbody>
         </table>
       </div>
-    </section>
+    </div>
 
-    <!-- PAGE 3: VLT FORM -->
-    <section id="view-form-vlt" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="openPage('dashboard')">Dashboard</button>
-          <div class="spec-bar"><label>Min VLT (Kgf): <input type="number" step="5" id="vlt-spec-min" value="180" oninput="validateVltForm()"></label></div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="stampAutoTime('VLT')">Stamp Now</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitVltForm()">Submit &amp; Sync</button>
-          </div>
+    <div id="tests-history-section" class="card">
+      <div class="card-pad toolbar" style="border-bottom:1px solid #e2e8f0;">
+        <div>
+          <h3 class="section-title" style="font-size:16px;">Recent Synced Reports (Locked Read-Only)</h3>
+          <p class="section-sub">Open <strong>4. Tests History</strong> above for the full standalone history page.</p>
+        </div>
+        <div class="no-print">
+          <select id="filter-test-type" onchange="renderDashboard()" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);font-size:12px;font-weight:700;background:#f8fafc;">
+            <option value="ALL">All Test Types</option>
+            <option value="RPT">Internal Pressure (RPT)</option>
+            <option value="VLT">Vertical Load (VLT)</option>
+            <option value="WT">Wall Thickness (DG)</option>
+          </select>
         </div>
       </div>
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Shift &amp; Auto Conduction Time</strong>
-          <div class="shift-picker-controls">
-            <label>Shift: <select id="vlt-shift-select" onchange="syncShiftAutoTime('VLT')"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
-            <label>Time (Auto): <input type="time" id="vlt-shift-time"></label>
-          </div>
-        </div>
-        <table class="lab-table">
-          <tr>
-            <td colspan="2" style="font-weight:800;font-size:15px;text-align:center;">Vertical Load Testing Report (VLT)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono);font-weight:700;">HGL-IMS-QAD-L4-68</td>
-          </tr>
-          <tr>
-            <td><strong>M/c No.:</strong> <input type="text" id="vlt-mc-no" class="lab-input lab-input-left"></td>
-            <td><strong>Bottle Name:</strong> <input type="text" id="vlt-bottle-name" class="lab-input lab-input-left"></td>
-            <td><strong>Date:</strong> <input type="date" id="vlt-date" class="lab-input lab-input-left"></td>
-            <td><strong>Shift / Time:</strong> <span id="vlt-shift-badge" style="font-family:var(--font-mono);font-weight:800;">Shift A @ --:--</span></td>
-          </tr>
-          <tr><th>#</th><th>Mould No.</th><th>VLT (Kgf)</th><th>Remark</th></tr>
-          <tbody id="vlt-grid-body"></tbody>
-          <tr><td colspan="4"><strong>Checked by:</strong> <input type="text" id="vlt-checked" class="lab-input lab-input-left"></td></tr>
-        </table>
-      </div>
-    </section>
-
-    <!-- PAGE 4B: WALL THICKNESS FORM -->
-    <section id="view-form-wt" class="view-section">
-      <div class="card card-pad no-print">
-        <div class="toolbar">
-          <button type="button" class="btn btn-light" onclick="openPage('dashboard')">Dashboard</button>
-          <div class="spec-bar">
-            <label>Min Wall: <input type="number" step="0.05" id="wt-spec-min" value="1.40" oninput="validateWtForm()"></label>
-            <label>Max Wall: <input type="number" step="0.05" id="wt-spec-max" value="3.20" oninput="validateWtForm()"></label>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-light" onclick="stampAutoTime('WT')">Stamp Now</button>
-            <button type="button" class="btn btn-dark" onclick="window.print()">Print Sheet</button>
-            <button type="button" class="btn btn-emerald" onclick="submitWtForm()">Submit &amp; Sync</button>
-          </div>
-        </div>
-      </div>
-      <div class="card card-pad table-wrap">
-        <div class="shift-picker-bar no-print">
-          <strong>Shift &amp; Auto Conduction Time</strong>
-          <div class="shift-picker-controls">
-            <label>Shift: <select id="wt-shift-select" onchange="syncShiftAutoTime('WT')"><option value="Shift A">Shift A</option><option value="Shift B">Shift B</option><option value="Shift C">Shift C</option></select></label>
-            <label>Time (Auto): <input type="time" id="wt-shift-time"></label>
-          </div>
-        </div>
-        <table class="lab-table">
-          <tr>
-            <td colspan="6" style="font-weight:800;font-size:15px;text-align:center;">Wall Thickness Report (DG)</td>
-            <td><strong>Doc No.</strong></td><td style="font-family:var(--font-mono);font-weight:700;">HGL-IMS-QAD-L4-29</td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="wt-mc-no" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Job Name:</strong> <input type="text" id="wt-job-name" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Date:</strong> <input type="date" id="wt-date" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr><th>Sec</th><th>F/R</th><th>M.No</th><th>Min</th><th>Max</th><th>Ratio</th><th>Area</th><th>Recheck</th></tr>
-          <tbody id="wt-grid-body"></tbody>
-          <tr><td colspan="8"><strong>Remarks:</strong> <input type="text" id="wt-remarks" class="lab-input lab-input-left"></td></tr>
-          <tr>
-            <td colspan="3"><strong>Lab Inspector:</strong> <input type="text" id="wt-inspector" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>QC Supervisor:</strong> <input type="text" id="wt-supervisor" class="lab-input lab-input-left"></td>
-            <td colspan="2"><strong>Prod. Eng.:</strong> <input type="text" id="wt-engineer" class="lab-input lab-input-left"></td>
-          </tr>
-        </table>
-      </div>
-    </section>
+      <div id="submissions-list"></div>
+    </div>
   </main>
 
   <footer class="app-footer no-print">
     <div class="footer-inner">
-      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — Shifts A, B, C Auto-Time Sync</div>
-      <div style="font-family:var(--font-mono);font-size:11px;">L4-18 • L4-68 • L4-29</div>
+      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — Shifts A, B, C Synced Dashboard</div>
+      <div style="font-family:var(--font-mono);font-size:11px;">L4-18 (RPT) • L4-68 (VLT) • L4-29 (DG)</div>
     </div>
   </footer>
+
+  <div id="share-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Share Filled-Up QAD Photo Sheet</h3>
+        <button type="button" class="btn btn-light" onclick="closeShareModal()">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="photo-preview-box">
+          <img id="share-photo-preview" alt="Filled-up QAD Sheet PNG Preview" />
+          <canvas id="qad-photo-canvas" style="display:none;"></canvas>
+        </div>
+        <textarea id="share-text-box" class="summary-textarea" readonly></textarea>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-dark" onclick="downloadSharePhoto()">Download PNG</button>
+          <button type="button" class="btn btn-light" onclick="copyShareText()">Copy Summary</button>
+          <button type="button" class="btn btn-emerald" onclick="shareViaWhatsApp()">WhatsApp + PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-report-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="view-report-title">Submitted QAD Sheet (Read-Only)</h3>
+        <button type="button" class="btn btn-light" onclick="closeViewReportModal()">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="photo-preview-box"><img id="view-report-photo" alt="Read-Only QAD Sheet" /></div>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button type="button" id="view-modal-share-btn" class="btn btn-emerald">Share Photo</button>
+          <button type="button" id="view-modal-print-btn" class="btn btn-dark">Print Sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast no-print"><div id="toast-title" class="toast-title"></div><div id="toast-msg" class="toast-msg"></div></div>
 
   <script>
     (function () {
       'use strict';
-      const STORAGE_KEY = 'haldyn_qa_reports_v5';
-      const AUTO_EXPORT_KEY = 'haldyn_qa_auto_export_v1';
+      const QA = window.HaldynQA;
       let reports = [];
+      let latestShareDataUrl = '';
+      let latestShareFilename = 'haldyn-qad-sheet.png';
       let toastTimer = null;
-
-      function getTodayISO() {
-        const n = new Date();
-        return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
-      }
-
-      function getNowHHMM() {
-        const n = new Date();
-        return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
-      }
-
-      function detectShiftFromClock() {
-        const h = new Date().getHours();
-        if (h >= 6 && h < 14) return 'Shift A';
-        if (h >= 14 && h < 22) return 'Shift B';
-        return 'Shift C';
-      }
 
       function showToast(title, msg) {
         const el = document.getElementById('toast');
@@ -447,252 +329,166 @@
         toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 3000);
       }
 
-      function loadReports() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { return []; }
-      }
-      function saveReports() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reports)); } catch (e) {}
-      }
-      function isAutoExportEnabled() {
-        try { return localStorage.getItem(AUTO_EXPORT_KEY) !== '0'; } catch (e) { return true; }
-      }
-
-      window.toggleAutoExport = function () {
-        const c = document.getElementById('auto-export-toggle').checked;
-        try { localStorage.setItem(AUTO_EXPORT_KEY, c ? '1' : '0'); } catch (e) {}
-        document.getElementById('export-status-text').textContent = c ? 'Auto-export ON.' : 'Auto-export OFF.';
-      };
-
-      window.stampAutoTime = function (type) {
-        const key = type.toLowerCase();
-        const t = getNowHHMM();
-        document.getElementById(key + '-shift-time').value = t;
-        document.getElementById(key + '-shift-badge').textContent = document.getElementById(key + '-shift-select').value + ' @ ' + t;
-        showToast('Time Stamped', type + ' conduction time set to ' + t);
-      };
-
-      window.syncShiftAutoTime = function (type) {
-        const key = type.toLowerCase();
-        const shift = document.getElementById(key + '-shift-select').value;
-        const time = document.getElementById(key + '-shift-time').value || getNowHHMM();
-        document.getElementById(key + '-shift-time').value = time;
-        document.getElementById(key + '-shift-badge').textContent = shift + ' @ ' + time;
-      };
-
-      function syncRadioCards(page) {
+      function syncRadioCards(selectedValue) {
         document.querySelectorAll('[data-radio-card]').forEach(function (card) {
-          const k = card.getAttribute('data-radio-card');
-          const active = k === page;
-          const inp = card.querySelector('input[type="radio"]');
-          if (inp) inp.checked = active;
-          card.classList.toggle('is-selected', active && !['history', 'export'].includes(k));
-          card.classList.toggle('is-selected-history', active && k === 'history');
-          card.classList.toggle('is-selected-export', active && k === 'export');
+          const key = card.getAttribute('data-radio-card');
+          const input = card.querySelector('input[type="radio"]');
+          const active = key === selectedValue;
+          if (input) input.checked = active;
+          card.classList.toggle('is-selected', active && !['history', 'export'].includes(key));
+          card.classList.toggle('is-selected-history', active && key === 'history');
+          card.classList.toggle('is-selected-export', active && key === 'export');
         });
       }
 
-      window.openPage = function (page) {
-        const map = {
-          dashboard: 'view-dashboard',
-          rpt: 'view-form-rpt',
-          vlt: 'view-form-vlt',
-          wt: 'view-form-wt',
-          history: 'view-history',
-          export: 'view-export'
-        };
-        const targetId = map[page] || 'view-dashboard';
-        document.querySelectorAll('.view-section').forEach(function (sec) {
-          sec.classList.toggle('is-active', sec.id === targetId);
-        });
-        syncRadioCards(page);
-        if (window.location.hash !== '#page=' + page) {
-          history.pushState({ page: page }, '', '#page=' + page);
-        }
-        if (page === 'rpt' || page === 'vlt' || page === 'wt') {
-          const key = page;
-          const autoShift = detectShiftFromClock();
-          const autoTime = getNowHHMM();
-          document.getElementById(key + '-shift-select').value = autoShift;
-          document.getElementById(key + '-shift-time').value = autoTime;
-          document.getElementById(key + '-shift-badge').textContent = autoShift + ' @ ' + autoTime;
-        }
-        if (page === 'dashboard') renderDashboard();
-        if (page === 'history') renderHistoryPage();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.handleRadioClick = function (event, key) {
+        if (event) event.preventDefault();
+        syncRadioCards(key);
+        QA.openSeparatePage(key);
       };
 
-      window.handleRadioClick = function (e, key) {
-        if (e) e.preventDefault();
-        window.openPage(key);
+      window.exportDashboardExcel = function () {
+        const name = QA.generateExcelWorkbook(reports);
+        if (!name) showToast('No Data', 'Submit at least one test sheet first.');
+        else showToast('Excel Generated', name);
       };
 
-      function analyzeReport(r) {
-        let total = 0, passed = 0;
-        const defects = [];
-        const shiftLabel = (r.shiftName || 'Shift') + ' (' + (r.shiftTime || '--:--') + ')';
-        if (r.type === 'RPT') {
-          const minRpt = parseFloat(r.specs && r.specs.minRpt) || 0;
-          const targetWt = parseFloat(r.specs && r.specs.targetWt) || 0;
-          const wtTol = parseFloat(r.specs && r.specs.wtTol) || 0;
-          (r.rows || []).forEach(function (row) {
-            const rptVal = parseFloat(row.rpt), wtVal = parseFloat(row.weight);
-            const loc = row.mould ? 'M-' + row.mould : 'Sec #' + row.sec;
-            if (!isNaN(rptVal)) { total++; if (minRpt > 0 && rptVal < minRpt) defects.push({ type: 'RPT', mcNo: r.mcNo, product: r.productName, shift: shiftLabel, location: loc, parameter: 'Pressure', measured: rptVal, spec: 'Min ' + minRpt, deviation: (rptVal - minRpt).toFixed(2), polarity: '-', severity: 'LOW (-)' }); else passed++; }
-            if (!isNaN(wtVal) && targetWt > 0 && wtTol > 0) {
-              total++;
-              const diff = wtVal - targetWt;
-              if (diff < -wtTol) defects.push({ type: 'RPT', mcNo: r.mcNo, product: r.productName, shift: shiftLabel, location: loc, parameter: 'Weight', measured: wtVal, spec: targetWt + '±' + wtTol, deviation: diff.toFixed(1), polarity: '-', severity: 'UNDER (-)' });
-              else if (diff > wtTol) defects.push({ type: 'RPT', mcNo: r.mcNo, product: r.productName, shift: shiftLabel, location: loc, parameter: 'Weight', measured: wtVal, spec: targetWt + '±' + wtTol, deviation: '+' + diff.toFixed(1), polarity: '+', severity: 'OVER (+)' });
-              else passed++;
-            }
-          });
-        } else if (r.type === 'VLT') {
-          const minVlt = parseFloat(r.specs && r.specs.minVlt) || 0;
-          (r.rows || []).forEach(function (row, i) {
-            const v = parseFloat(row.vlt);
-            if (!isNaN(v)) { total++; if (minVlt > 0 && v < minVlt) defects.push({ type: 'VLT', mcNo: r.mcNo, product: r.productName, shift: shiftLabel, location: row.mould ? 'M-' + row.mould : 'Row #' + (i + 1), parameter: 'VLT', measured: v, spec: 'Min ' + minVlt, deviation: (v - minVlt).toFixed(0), polarity: '-', severity: 'LOW (-)' }); else passed++; }
-          });
-        } else if (r.type === 'WT') {
-          const minS = parseFloat(r.specs && r.specs.minWall) || 0, maxS = parseFloat(r.specs && r.specs.maxWall) || 0;
-          (r.rows || []).forEach(function (row) {
-            const mn = parseFloat(row.min), mx = parseFloat(row.max);
-            const loc = 'Sec ' + row.sec + ' (' + row.fr + ')';
-            if (!isNaN(mn)) { total++; if (minS > 0 && mn < minS) defects.push({ type: 'WT', mcNo: r.mcNo, product: r.productName, shift: shiftLabel, location: loc, parameter: 'Min Wall', measured: mn, spec: 'Min ' + minS, deviation: (mn - minS).toFixed(2), polarity: '-', severity: 'THIN (-)' }); else passed++; }
-            if (!isNaN(mx)) { total++; if (maxS > 0 && mx > maxS) defects.push({ type: 'WT', mcNo: r.mcNo, product: r.productName, shift: shiftLabel, location: loc, parameter: 'Max Wall', measured: mx, spec: 'Max ' + maxS, deviation: '+' + (mx - maxS).toFixed(2), polarity: '+', severity: 'THICK (+)' }); else passed++; }
-          });
-        }
-        return { total: total, passed: passed, defects: defects };
+      function getFilteredReports() {
+        const filter = document.getElementById('filter-test-type').value;
+        return reports.filter(function (r) { return filter === 'ALL' || r.type === filter; });
       }
 
       function renderDashboard() {
-        let rpt = 0, vlt = 0, wt = 0, total = 0, passed = 0, defects = [];
-        reports.forEach(function (r) {
-          if (r.type === 'RPT') rpt++; if (r.type === 'VLT') vlt++; if (r.type === 'WT') wt++;
-          const st = analyzeReport(r); total += st.total; passed += st.passed; defects = defects.concat(st.defects);
+        const filtered = getFilteredReports();
+        let rptCount = 0, vltCount = 0, wtCount = 0, totalReadings = 0, passedReadings = 0, allDefects = [];
+        filtered.forEach(function (r) {
+          if (r.type === 'RPT') rptCount++;
+          if (r.type === 'VLT') vltCount++;
+          if (r.type === 'WT') wtCount++;
+          const st = QA.analyzeReport(r);
+          totalReadings += st.totalReadings;
+          passedReadings += st.passedReadings;
+          allDefects = allDefects.concat(st.defects);
         });
-        const low = defects.filter(function (d) { return d.polarity === '-'; }).length;
-        const high = defects.filter(function (d) { return d.polarity === '+'; }).length;
-        document.getElementById('kpi-total-reports').textContent = String(reports.length);
-        document.getElementById('kpi-breakdown').innerHTML = '<span class="pill">RPT: ' + rpt + '</span><span class="pill">VLT: ' + vlt + '</span><span class="pill">DG: ' + wt + '</span>';
-        document.getElementById('kpi-total-readings').textContent = String(total);
-        document.getElementById('kpi-pass-rate').textContent = (total ? Math.round((passed / total) * 100) : 100) + '%';
-        document.getElementById('kpi-pass-count').textContent = passed + ' / ' + total + ' within spec';
-        document.getElementById('kpi-critical-count').textContent = String(defects.length);
-        document.getElementById('kpi-critical-split').innerHTML = '<span class="pill pill-low">' + low + ' Low (-)</span><span class="pill pill-high">' + high + ' High (+)</span>';
-        document.getElementById('critical-badge-pill').textContent = defects.length + ' ALERTS';
-        document.getElementById('critical-defects-tbody').innerHTML = defects.length === 0
-          ? '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">No critical defects recorded.</td></tr>'
-          : defects.map(function (d) { return '<tr><td><strong>' + d.type + '</strong></td><td>' + d.mcNo + ' / ' + d.product + '</td><td>' + d.shift + '</td><td>' + d.location + '</td><td>' + d.parameter + '</td><td>' + d.measured + ' / ' + d.spec + '</td><td>' + d.deviation + '</td><td><span class="pill ' + (d.polarity === '-' ? 'pill-low' : 'pill-high') + '">' + d.severity + '</span></td></tr>'; }).join('');
-      }
+        const lowCount = allDefects.filter(function (d) { return d.polarity === '-'; }).length;
+        const highCount = allDefects.filter(function (d) { return d.polarity === '+'; }).length;
+        const passRate = totalReadings > 0 ? Math.round((passedReadings / totalReadings) * 100) : 100;
 
-      function renderHistoryPage() {
-        const filter = document.getElementById('filter-test-type').value;
-        const list = reports.filter(function (r) { return filter === 'ALL' || r.type === filter; });
-        document.getElementById('submissions-list').innerHTML = list.length === 0
-          ? '<div style="padding:32px;text-align:center;color:#64748b;">No submitted sheets yet.</div>'
-          : list.map(function (r) {
-              const st = analyzeReport(r);
-              return '<div class="history-item"><div><div class="history-meta"><span class="pill">' + r.type + '</span><span class="pill pill-ok">' + r.shiftName + ' @ ' + r.shiftTime + '</span><span>' + r.date + '</span></div><div class="history-title">M/c: ' + r.mcNo + ' — ' + r.productName + '</div><div class="history-sub">Readings: ' + (r.rows || []).length + ' | Defects: ' + st.defects.length + '</div></div></div>';
+        document.getElementById('kpi-total-reports').textContent = String(filtered.length);
+        document.getElementById('kpi-breakdown').innerHTML = '<span class="pill">RPT: ' + rptCount + '</span><span class="pill">VLT: ' + vltCount + '</span><span class="pill">DG: ' + wtCount + '</span>';
+        document.getElementById('kpi-total-readings').textContent = String(totalReadings);
+        document.getElementById('kpi-pass-rate').textContent = passRate + '%';
+        document.getElementById('kpi-pass-count').textContent = passedReadings + ' of ' + totalReadings + ' within tolerance';
+        document.getElementById('kpi-critical-count').textContent = String(allDefects.length);
+        document.getElementById('kpi-critical-split').innerHTML = '<span class="pill pill-low">' + lowCount + ' Low (-)</span><span class="pill pill-high">' + highCount + ' High (+)</span>';
+        document.getElementById('critical-badge-pill').textContent = allDefects.length + (allDefects.length === 1 ? ' ALERT' : ' ALERTS');
+
+        document.getElementById('critical-defects-tbody').innerHTML = allDefects.length === 0
+          ? '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">No critical defects recorded.</td></tr>'
+          : allDefects.map(function (d) {
+              const isLow = d.polarity === '-';
+              return '<tr><td><strong>' + d.type + '</strong></td><td><strong>' + d.mcNo + '</strong><br><span style="color:#64748b;font-size:11px;">' + d.product + '</span></td><td>' + d.shift + '</td><td style="font-family:var(--font-mono);font-weight:700;">' + d.location + '</td><td>' + d.parameter + '</td><td style="font-family:var(--font-mono);">' + d.measured + '<br><span style="color:#64748b;font-size:11px;">' + d.spec + '</span></td><td style="font-family:var(--font-mono);font-weight:800;color:' + (isLow ? '#991b1b' : '#92400e') + ';">' + d.deviation + '</td><td><span class="pill ' + (isLow ? 'pill-low' : 'pill-high') + '">' + d.severity + '</span></td></tr>';
+            }).join('');
+
+        document.getElementById('submissions-list').innerHTML = filtered.length === 0
+          ? '<div style="padding:32px;text-align:center;color:#64748b;">No submitted reports yet. Click a radio option above to open a separate test page.</div>'
+          : filtered.map(function (r) {
+              const st = QA.analyzeReport(r);
+              const badge = st.defects.length > 0 ? '<span class="pill pill-low">' + st.defects.length + ' Critical (+/-)</span>' : '<span class="pill pill-ok">Within Spec</span>';
+              return '<div class="history-item"><div><div class="history-meta"><span class="pill">' + r.type + '</span><span class="pill pill-ok">' + (r.shiftName || 'Shift A') + ' • ' + (r.shiftTime || '--:--') + '</span><span style="color:#64748b;">' + r.date + '</span>' + badge + '</div><div class="history-title">M/c: ' + r.mcNo + ' — ' + r.productName + '</div><div class="history-sub">Readings: <strong>' + (r.rows || []).length + '</strong> | Passed: <strong>' + st.passedReadings + '</strong></div></div><div class="btn-row no-print"><button type="button" class="btn btn-primary" onclick="viewLockedReport(\'' + r.id + '\')">View</button><button type="button" class="btn btn-emerald" onclick="shareSingleReport(\'' + r.id + '\')">Share Photo</button><button type="button" class="btn btn-dark" onclick="printLockedReport(\'' + r.id + '\')">Print Sheet</button></div></div>';
             }).join('');
       }
 
-      function escapeXml(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-      function xmlCell(v, s, m) { return '<Cell' + (s ? ' ss:StyleID="' + s + '"' : '') + (m ? ' ss:MergeAcross="' + m + '"' : '') + '><Data ss:Type="' + (typeof v === 'number' && !isNaN(v) ? 'Number' : 'String') + '">' + escapeXml(v) + '</Data></Cell>'; }
-
-      window.generateExcelWorkbook = function (isAuto) {
-        if (!reports.length) { if (!isAuto) showToast('No Data', 'Submit a shift test first.'); return; }
-        const styles = '<Styles><Style ss:ID="Hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style><Style ss:ID="Sub"><Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style><Style ss:ID="C"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/></Borders></Style></Styles>';
-        const sheets = reports.slice(0, 15).map(function (r, i) {
-          let rows = '<Row>' + xmlCell('Haldyn Glass Ltd. — ' + r.type + ' (' + r.shiftName + ' @ ' + r.shiftTime + ')', 'Hdr', 4) + '</Row>';
-          rows += '<Row>' + xmlCell('Doc: ' + r.docNo, 'Sub') + xmlCell('M/c: ' + r.mcNo, 'Sub') + xmlCell('Job: ' + r.productName, 'Sub') + xmlCell('Date: ' + r.date, 'Sub') + xmlCell('Shift: ' + r.shiftName + ' ' + r.shiftTime, 'Sub') + '</Row>';
-          const total = r.type === 'RPT' ? 12 : (r.type === 'VLT' ? Math.max(16, (r.rows || []).length) : 20);
-          for (let k = 0; k < total; k++) {
-            const row = (r.rows || [])[k] || {};
-            rows += '<Row>' + xmlCell(k + 1, 'C') + xmlCell(row.mould || row.mno || '', 'C') + xmlCell(row.weight || row.vlt || row.min || '', 'C') + xmlCell(row.rpt || row.max || '', 'C') + xmlCell(row.note || row.remark || row.area || '', 'C') + '</Row>';
-          }
-          return '<Worksheet ss:Name="' + escapeXml(((i + 1) + '-' + r.type + '-' + r.shiftName).slice(0, 31)) + '"><Table>' + rows + '</Table></Worksheet>';
-        }).join('');
-        const xml = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' + styles + sheets + '</Workbook>';
-        const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Haldyn-QAD-ABC-' + getTodayISO() + '.xls';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
-        showToast(isAuto ? 'Auto-Excel Generated' : 'Excel Generated', a.download);
-      };
-
-      function buildGrids() {
-        let rptHtml = '';
-        for (let s = 1; s <= 12; s++) rptHtml += '<tr><td>' + s + '</td><td><input id="rpt-r' + s + '-mould" class="lab-input"></td><td><input type="number" step="0.1" id="rpt-r' + s + '-wt" class="lab-input" oninput="validateRptForm()"></td><td><input type="number" step="0.1" id="rpt-r' + s + '-val" class="lab-input" oninput="validateRptForm()"></td><td colspan="2"><input id="rpt-r' + s + '-note" class="lab-input lab-input-left"></td></tr>';
-        document.getElementById('rpt-grid-body').innerHTML = rptHtml;
-
-        let vltHtml = '';
-        for (let r = 1; r <= 16; r++) vltHtml += '<tr><td>' + r + '</td><td><input id="vlt-r' + r + '-mould" class="lab-input"></td><td><input type="number" step="1" id="vlt-r' + r + '-val" class="lab-input" oninput="validateVltForm()"></td><td><input id="vlt-r' + r + '-rem" class="lab-input lab-input-left"></td></tr>';
-        document.getElementById('vlt-grid-body').innerHTML = vltHtml;
-
-        let wtHtml = '';
-        for (let s = 1; s <= 10; s++) ['F', 'R'].forEach(function (fr, idx) {
-          wtHtml += '<tr>' + (idx === 0 ? '<td rowspan="2">' + s + '</td>' : '') + '<td>' + fr + '</td><td><input id="wt-s' + s + '-' + fr + '-mno" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + s + '-' + fr + '-min" class="lab-input" oninput="validateWtForm()"></td><td><input type="number" step="0.01" id="wt-s' + s + '-' + fr + '-max" class="lab-input" oninput="validateWtForm()"></td><td><input id="wt-s' + s + '-' + fr + '-ratio" class="lab-input"></td><td><input id="wt-s' + s + '-' + fr + '-area" class="lab-input lab-input-left"></td><td><input id="wt-s' + s + '-' + fr + '-recheck" class="lab-input"></td></tr>';
+      function renderReportPhotoCanvas(report, onReady) {
+        const canvas = document.getElementById('qad-photo-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 1240; canvas.height = 1480;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 1240, 1480);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.strokeRect(36, 36, 1168, 1408);
+        ctx.fillStyle = '#002D72'; ctx.font = 'bold 24px sans-serif';
+        ctx.fillText('Haldyn Glass Ltd. — ' + (report.title || report.type), 64, 90);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 16px monospace';
+        ctx.fillText('Doc: ' + report.docNo + ' | Date: ' + report.date + ' | ' + report.shiftName + ' @ ' + report.shiftTime + ' | M/c: ' + report.mcNo, 64, 128);
+        (report.rows || []).slice(0, 32).forEach(function (r, i) {
+          const y = 180 + i * 36;
+          ctx.strokeRect(56, y - 24, 1128, 34);
+          ctx.fillText(JSON.stringify(r).slice(0, 110), 68, y);
         });
-        document.getElementById('wt-grid-body').innerHTML = wtHtml;
+        latestShareDataUrl = canvas.toDataURL('image/png');
+        latestShareFilename = (report.docNo || report.type) + '-' + report.shiftName + '-' + report.date + '.png';
+        onReady(latestShareDataUrl);
       }
 
-      window.validateRptForm = function () {};
-      window.validateVltForm = function () {};
-      window.validateWtForm = function () {};
+      function buildSummaryText(targetReports) {
+        return ['HALDYN GLASS LTD. — SHIFTS A/B/C SUMMARY'].concat(targetReports.map(function (r) {
+          const st = QA.analyzeReport(r);
+          return '• ' + r.type + ' | ' + r.shiftName + ' @ ' + r.shiftTime + ' | M/c ' + r.mcNo + ' (' + r.productName + ') | Defects: ' + st.defects.length;
+        })).join('\n');
+      }
 
-      window.submitRptForm = function () {
-        const shiftName = document.getElementById('rpt-shift-select').value;
-        const shiftTime = document.getElementById('rpt-shift-time').value || getNowHHMM();
-        const rows = [];
-        for (let s = 1; s <= 12; s++) {
-          const mould = document.getElementById('rpt-r' + s + '-mould').value.trim();
-          const weight = document.getElementById('rpt-r' + s + '-wt').value.trim();
-          const rpt = document.getElementById('rpt-r' + s + '-val').value.trim();
-          const note = document.getElementById('rpt-r' + s + '-note').value.trim();
-          if (mould || weight || rpt || note) rows.push({ sec: s, mould: mould, weight: weight, rpt: rpt, note: note });
-        }
-        reports.unshift({ id: 'rpt-' + Date.now(), type: 'RPT', docNo: 'HGL-IMS-QAD-L4-18', date: document.getElementById('rpt-date').value || getTodayISO(), shiftName: shiftName, shiftTime: shiftTime, mcNo: document.getElementById('rpt-mc-no').value.trim() || 'IS-01', productName: document.getElementById('rpt-bottle-name').value.trim() || 'Bottle', specs: { minRpt: +document.getElementById('rpt-spec-min').value, targetWt: +document.getElementById('rpt-spec-weight').value, wtTol: +document.getElementById('rpt-spec-wt-tol').value }, rows: rows });
-        saveReports();
-        if (isAutoExportEnabled()) window.generateExcelWorkbook(true);
-        window.openPage('dashboard');
-      };
+      function copySummary(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Copied', 'Summary copied.'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
 
-      window.submitVltForm = function () {
-        const shiftName = document.getElementById('vlt-shift-select').value;
-        const shiftTime = document.getElementById('vlt-shift-time').value || getNowHHMM();
-        const rows = [];
-        for (let r = 1; r <= 16; r++) {
-          const mould = document.getElementById('vlt-r' + r + '-mould').value.trim();
-          const vlt = document.getElementById('vlt-r' + r + '-val').value.trim();
-          const remark = document.getElementById('vlt-r' + r + '-rem').value.trim();
-          if (mould || vlt || remark) rows.push({ mould: mould, vlt: vlt, remark: remark });
-        }
-        reports.unshift({ id: 'vlt-' + Date.now(), type: 'VLT', docNo: 'HGL-IMS-QAD-L4-68', date: document.getElementById('vlt-date').value || getTodayISO(), shiftName: shiftName, shiftTime: shiftTime, mcNo: document.getElementById('vlt-mc-no').value.trim() || 'IS-02', productName: document.getElementById('vlt-bottle-name').value.trim() || 'Bottle', specs: { minVlt: +document.getElementById('vlt-spec-min').value }, rows: rows });
-        saveReports();
-        if (isAutoExportEnabled()) window.generateExcelWorkbook(true);
-        window.openPage('dashboard');
-      };
-
-      window.submitWtForm = function () {
-        const shiftName = document.getElementById('wt-shift-select').value;
-        const shiftTime = document.getElementById('wt-shift-time').value || getNowHHMM();
-        const rows = [];
-        for (let s = 1; s <= 10; s++) ['F', 'R'].forEach(function (fr) {
-          const mno = document.getElementById('wt-s' + s + '-' + fr + '-mno').value.trim();
-          const min = document.getElementById('wt-s' + s + '-' + fr + '-min').value.trim();
-          const max = document.getElementById('wt-s' + s + '-' + fr + '-max').value.trim();
-          const ratio = document.getElementById('wt-s' + s + '-' + fr + '-ratio').value.trim();
-          const area = document.getElementById('wt-s' + s + '-' + fr + '-area').value.trim();
-          const recheck = document.getElementById('wt-s' + s + '-' + fr + '-recheck').value.trim();
-          if (mno || min || max || ratio || area || recheck) rows.push({ sec: s, fr: fr, mno: mno, min: min, max: max, ratio: ratio, area: area, recheck: recheck });
+      window.openExecutiveShareModal = function () {
+        const f = getFilteredReports();
+        if (!f.length) { showToast('No Reports', 'Submit a test sheet first.'); return; }
+        renderReportPhotoCanvas(f[0], function (url) {
+          document.getElementById('share-photo-preview').src = url;
+          document.getElementById('share-text-box').value = buildSummaryText(f);
+          document.getElementById('share-modal').classList.add('is-open');
         });
-        reports.unshift({ id: 'wt-' + Date.now(), type: 'WT', docNo: 'HGL-IMS-QAD-L4-29', date: document.getElementById('wt-date').value || getTodayISO(), shiftName: shiftName, shiftTime: shiftTime, mcNo: document.getElementById('wt-mc-no').value.trim() || 'IS-06', productName: document.getElementById('wt-job-name').value.trim() || 'Job', specs: { minWall: +document.getElementById('wt-spec-min').value, maxWall: +document.getElementById('wt-spec-max').value }, rows: rows });
-        saveReports();
-        if (isAutoExportEnabled()) window.generateExcelWorkbook(true);
-        window.openPage('dashboard');
+      };
+
+      window.shareSingleReport = function (id) {
+        const r = reports.find(function (item) { return item.id === id; });
+        if (!r) return;
+        renderReportPhotoCanvas(r, function (url) {
+          document.getElementById('share-photo-preview').src = url;
+          document.getElementById('share-text-box').value = buildSummaryText([r]);
+          document.getElementById('share-modal').classList.add('is-open');
+        });
+      };
+
+      window.closeShareModal = function () { document.getElementById('share-modal').classList.remove('is-open'); };
+      window.downloadSharePhoto = function () {
+        if (!latestShareDataUrl) return;
+        const a = document.createElement('a'); a.href = latestShareDataUrl; a.download = latestShareFilename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      };
+      window.copyShareText = function () { copySummary(document.getElementById('share-text-box').value); };
+      window.copyExecutiveSummary = function () { copySummary(buildSummaryText(getFilteredReports())); };
+      window.shareViaWhatsApp = function () {
+        const text = document.getElementById('share-text-box').value;
+        window.downloadSharePhoto(); copySummary(text);
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+      };
+
+      window.viewLockedReport = function (id) {
+        const r = reports.find(function (item) { return item.id === id; });
+        if (!r) return;
+        renderReportPhotoCanvas(r, function (url) {
+          document.getElementById('view-report-title').textContent = r.title + ' — ' + r.shiftName + ' (' + r.shiftTime + ')';
+          document.getElementById('view-report-photo').src = url;
+          document.getElementById('view-modal-share-btn').onclick = function () { window.closeViewReportModal(); window.shareSingleReport(r.id); };
+          document.getElementById('view-modal-print-btn').onclick = function () { window.printLockedReport(r.id); };
+          document.getElementById('view-report-modal').classList.add('is-open');
+        });
+      };
+
+      window.closeViewReportModal = function () { document.getElementById('view-report-modal').classList.remove('is-open'); };
+      window.printLockedReport = function (id) {
+        const r = reports.find(function (item) { return item.id === id; });
+        if (!r) return;
+        renderReportPhotoCanvas(r, function (url) {
+          const win = window.open('', '_blank', 'noopener,noreferrer');
+          if (!win) return;
+          win.document.write('<html><body style="margin:0;display:flex;justify-content:center;"><img src="' + url + '" onload="window.print();" style="max-width:100%;height:auto;" /></body></html>');
+          win.document.close();
+        });
       };
 
       function updateClock() {
@@ -701,20 +497,16 @@
         document.getElementById('live-date').textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
       }
 
-      window.addEventListener('popstate', function () {
-        const m = (window.location.hash || '').match(/page=([a-z]+)/);
-        window.openPage(m ? m[1] : 'dashboard');
+      window.addEventListener('storage', function () {
+        reports = QA.loadReports();
+        renderDashboard();
       });
 
       window.addEventListener('load', function () {
-        buildGrids();
-        reports = loadReports();
-        document.getElementById('auto-export-toggle').checked = isAutoExportEnabled();
-        ['rpt-date', 'vlt-date', 'wt-date'].forEach(function (id) { document.getElementById(id).value = getTodayISO(); });
+        reports = QA.loadReports();
         updateClock();
         setInterval(updateClock, 1000);
-        const m = (window.location.hash || '').match(/page=([a-z]+)/);
-        window.openPage(m ? m[1] : 'dashboard');
+        renderDashboard();
       });
     })();
   </script>
