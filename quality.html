@@ -197,7 +197,7 @@
 
     .radio-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 10px;
     }
 
@@ -239,6 +239,12 @@
       box-shadow: 0 4px 14px rgba(5, 150, 105, 0.2);
     }
 
+    .radio-card.is-selected-export {
+      border-color: var(--indigo);
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.2);
+    }
+
     .radio-left {
       display: flex;
       align-items: center;
@@ -262,6 +268,11 @@
     .radio-card.is-selected-history .radio-indicator {
       border-color: var(--emerald);
       box-shadow: inset 0 0 0 4px var(--emerald);
+    }
+
+    .radio-card.is-selected-export .radio-indicator {
+      border-color: var(--indigo);
+      box-shadow: inset 0 0 0 4px var(--indigo);
     }
 
     .radio-name {
@@ -368,6 +379,11 @@
 
     .btn-primary {
       background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-indigo {
+      background: var(--indigo);
       color: #ffffff;
     }
 
@@ -530,6 +546,36 @@
       margin-top: 3px;
       font-size: 12px;
       color: var(--muted);
+    }
+
+    /* Export Panel */
+    .export-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .toggle-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--navy);
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--indigo);
+      cursor: pointer;
     }
 
     /* Official QAD Lab Forms & Shift Selector Bar */
@@ -933,6 +979,18 @@
             </div>
             <span class="radio-tag">LOG</span>
           </label>
+
+          <label class="radio-card" data-radio-card="export" onclick="handleRadioClick(event, 'export')">
+            <input type="radio" name="labTestSelector" value="export">
+            <div class="radio-left">
+              <span class="radio-indicator"></span>
+              <div>
+                <div class="radio-name">5. Export Excel</div>
+                <div class="radio-doc">Generate &amp; Auto-Sync Workbook</div>
+              </div>
+            </div>
+            <span class="radio-tag">XLS</span>
+          </label>
         </div>
       </div>
     </div>
@@ -941,7 +999,7 @@
   <main class="main-container">
     <!-- Top Quick-Guide Banner -->
     <div class="guide-banner no-print">
-      <strong>How to Operate:</strong> Select a test (<strong>RPT</strong>, <strong>VLT</strong>, or <strong>Wall Thickness DG</strong>), choose the <strong>Shift</strong> and <strong>Time</strong>, enter only that shift's readings, and click <strong>Submit to Dashboard</strong>. Each report locks with that single shift, time, and readings.
+      <strong>How to Operate:</strong> Select a test (<strong>RPT</strong>, <strong>VLT</strong>, or <strong>Wall Thickness DG</strong>), choose the <strong>Shift</strong> and <strong>Time</strong>, and submit. Use <strong>5. Export Excel</strong> to generate the formatted Excel workbook anytime or enable auto-generation on every test update.
     </div>
 
     <!-- VIEW 1: DASHBOARD -->
@@ -953,6 +1011,7 @@
             <p class="section-sub">Single-shift reports with automatic <strong>(-)</strong> below-min and <strong>(+)</strong> above-max critical defect detection.</p>
           </div>
           <div class="btn-row">
+            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook(false)">Generate Excel</button>
             <button type="button" class="btn btn-emerald" onclick="openExecutiveShareModal()">Share to Head</button>
             <button type="button" class="btn btn-light" onclick="copyExecutiveSummary()">Copy Summary</button>
             <button type="button" class="btn btn-dark" onclick="window.print()">Print Summary</button>
@@ -1038,6 +1097,35 @@
           </div>
         </div>
         <div id="submissions-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: EXPORT EXCEL -->
+    <section id="view-export" class="view-section">
+      <div class="card card-pad">
+        <div class="toolbar" style="margin-bottom:14px;">
+          <div>
+            <h2 class="section-title">Export &amp; Auto-Generate Excel Workbook</h2>
+            <p class="section-sub">Generates a multi-sheet formatted Excel workbook (<code>.xls</code>) in the same single-shift QAD format whenever you export or submit a test.</p>
+          </div>
+          <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
+        </div>
+
+        <div class="export-box">
+          <div>
+            <label class="toggle-row">
+              <input type="checkbox" id="auto-export-toggle" onchange="toggleAutoExport()">
+              <span>Auto-generate Excel every time a test is submitted to Dashboard</span>
+            </label>
+            <div id="export-status-text" class="section-sub" style="margin-top:6px;">
+              Ready to export all submitted single-shift reports.
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-indigo" onclick="generateExcelWorkbook(false)">Generate Excel Now</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1316,6 +1404,7 @@
       'use strict';
 
       const STORAGE_KEY = 'haldyn_qa_reports_v4';
+      const AUTO_EXPORT_KEY = 'haldyn_qa_auto_export_v1';
       const LOGO_SRC = 'ss.jpg';
       let reports = [];
       let latestShareDataUrl = '';
@@ -1370,6 +1459,140 @@
         }
       }
 
+      function isAutoExportEnabled() {
+        try {
+          return localStorage.getItem(AUTO_EXPORT_KEY) === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      window.toggleAutoExport = function () {
+        const checked = document.getElementById('auto-export-toggle').checked;
+        try {
+          localStorage.setItem(AUTO_EXPORT_KEY, checked ? '1' : '0');
+        } catch (e) {}
+        document.getElementById('export-status-text').textContent = checked
+          ? 'Auto-export ON: Every new test submission downloads an updated Excel workbook.'
+          : 'Auto-export OFF: Click "Generate Excel Now" or select 5. Export Excel anytime.';
+        showToast('Auto-Export ' + (checked ? 'Enabled' : 'Disabled'), 'Preference saved.');
+      };
+
+      function escapeXml(val) {
+        return String(val == null ? '' : val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function buildWorksheetXml(name, rows) {
+        const xmlRows = rows.map(function (r) {
+          const cells = r.map(function (c) {
+            const isNum = typeof c === 'number' && !isNaN(c);
+            const type = isNum ? 'Number' : 'String';
+            return '<Cell><Data ss:Type="' + type + '">' + escapeXml(c) + '</Data></Cell>';
+          }).join('');
+          return '<Row>' + cells + '</Row>';
+        }).join('');
+        return '<Worksheet ss:Name="' + escapeXml(name.slice(0, 31)) + '"><Table>' + xmlRows + '</Table></Worksheet>';
+      }
+
+      window.generateExcelWorkbook = function (isAuto) {
+        if (reports.length === 0) {
+          if (!isAuto) showToast('No Data', 'Submit at least one test sheet first.');
+          return;
+        }
+
+        const summaryRows = [
+          ['Haldyn Glass Ltd. — QAD Single-Shift Excel Export'],
+          ['Generated Date', getTodayISO(), 'Total Reports', reports.length],
+          ['Type', 'Doc No.', 'Date', 'Shift', 'Time', 'M/c No.', 'Job / Bottle', 'Readings', 'Defects (+/-)']
+        ];
+
+        const defectRows = [
+          ['Test', 'M/c No.', 'Job / Bottle', 'Shift & Time', 'Location', 'Parameter', 'Measured', 'Spec', 'Deviation (+/-)', 'Severity']
+        ];
+
+        const rptRows = [
+          ['Doc No.', 'Date', 'Shift', 'Time', 'M/c No.', 'Bottle Name', 'Sec #', 'Mould', 'Wt (g)', 'RPT', 'Note', 'Remarks', 'Checked By', 'Verified By']
+        ];
+
+        const vltRows = [
+          ['Doc No.', 'Date', 'Shift', 'Time', 'M/c No.', 'Bottle Name', 'Row #', 'Mould No.', 'VLT (Kgf)', 'Remark', 'Checked By']
+        ];
+
+        const wtRows = [
+          ['Doc No.', 'Date', 'Shift', 'Time', 'Method', 'M/c No.', 'Job Name', 'Sec', 'F/R', 'M.No', 'Min', 'Max', 'Ratio', 'Area', 'Recheck', 'Remarks']
+        ];
+
+        reports.forEach(function (r) {
+          const st = analyzeReport(r);
+          summaryRows.push([
+            r.type, r.docNo, r.date, r.shiftName || '', r.shiftTime || '',
+            r.mcNo || '', r.productName || '', (r.rows || []).length, st.defects.length
+          ]);
+
+          st.defects.forEach(function (d) {
+            defectRows.push([
+              d.type, d.mcNo, d.product, d.shift, d.location,
+              d.parameter, d.measured, d.spec, d.deviation, d.severity
+            ]);
+          });
+
+          if (r.type === 'RPT') {
+            (r.rows || []).forEach(function (row) {
+              rptRows.push([
+                r.docNo, r.date, r.shiftName || '', r.shiftTime || '', r.mcNo || '', r.productName || '',
+                row.sec, row.mould || '', row.weight || '', row.rpt || '', row.note || '',
+                r.remarks || '', r.checkedBy || '', r.verifiedBy || ''
+              ]);
+            });
+          } else if (r.type === 'VLT') {
+            (r.rows || []).forEach(function (row, idx) {
+              vltRows.push([
+                r.docNo, r.date, r.shiftName || '', r.shiftTime || '', r.mcNo || '', r.productName || '',
+                idx + 1, row.mould || '', row.vlt || '', row.remark || '', r.checkedBy || ''
+              ]);
+            });
+          } else if (r.type === 'WT') {
+            (r.rows || []).forEach(function (row) {
+              wtRows.push([
+                r.docNo, r.date, r.shiftName || '', r.shiftTime || '', r.method || '', r.mcNo || '', r.productName || '',
+                row.sec, row.fr || '', row.mno || '', row.min || '', row.max || '', row.ratio || '',
+                row.area || '', row.recheck || '', r.remarks || ''
+              ]);
+            });
+          }
+        });
+
+        const workbookXml =
+          '<?xml version="1.0"?>' +
+          '<?mso-application progid="Excel.Sheet"?>' +
+          '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+          buildWorksheetXml('Executive Summary', summaryRows) +
+          buildWorksheetXml('Critical Defects', defectRows) +
+          buildWorksheetXml('RPT Reports', rptRows) +
+          buildWorksheetXml('VLT Reports', vltRows) +
+          buildWorksheetXml('DG Wall Thickness', wtRows) +
+          '</Workbook>';
+
+        const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const filename = 'Haldyn-QAD-SingleShift-' + getTodayISO() + '.xls';
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+
+        document.getElementById('export-status-text').textContent =
+          'Last generated: ' + filename + ' (' + reports.length + ' reports).';
+        showToast(isAuto ? 'Auto-Excel Generated' : 'Excel Generated', filename);
+      };
+
       function updateClock() {
         const now = new Date();
         const clockEl = document.getElementById('live-clock');
@@ -1401,8 +1624,9 @@
           const input = card.querySelector('input[type="radio"]');
           const active = key === selectedValue;
           if (input) input.checked = active;
-          card.classList.toggle('is-selected', active && key !== 'history');
+          card.classList.toggle('is-selected', active && !['history', 'export'].includes(key));
           card.classList.toggle('is-selected-history', active && key === 'history');
+          card.classList.toggle('is-selected-export', active && key === 'export');
         });
       }
 
@@ -1410,13 +1634,16 @@
         if (event) event.preventDefault();
         if (key === 'history') {
           window.openTestsHistory();
+        } else if (key === 'export') {
+          syncRadioCards('export');
+          window.switchView('export', false);
         } else {
           window.openTestForm(key);
         }
       };
 
       window.switchView = function (viewName, focusHistory) {
-        ['dashboard', 'form-rpt', 'form-vlt', 'form-wt'].forEach(function (v) {
+        ['dashboard', 'export', 'form-rpt', 'form-vlt', 'form-wt'].forEach(function (v) {
           const el = document.getElementById('view-' + v);
           if (el) el.classList.toggle('is-active', v === viewName);
         });
@@ -1497,21 +1724,11 @@
               totalReadings++;
               if (minRpt > 0 && rptVal < minRpt) {
                 defects.push({
-                  type: 'RPT',
-                  mcNo: report.mcNo,
-                  product: report.productName,
-                  shift: shiftLabel,
-                  location: loc,
-                  parameter: 'Pressure',
-                  measured: rptVal + ' Kg/Cm²',
-                  spec: 'Min ' + minRpt,
-                  deviation: (rptVal - minRpt).toFixed(2) + ' Kg/Cm²',
-                  polarity: '-',
-                  severity: 'LOW (-)'
+                  type: 'RPT', mcNo: report.mcNo, product: report.productName, shift: shiftLabel,
+                  location: loc, parameter: 'Pressure', measured: rptVal + ' Kg/Cm²', spec: 'Min ' + minRpt,
+                  deviation: (rptVal - minRpt).toFixed(2) + ' Kg/Cm²', polarity: '-', severity: 'LOW (-)'
                 });
-              } else {
-                passedReadings++;
-              }
+              } else passedReadings++;
             }
 
             if (!isNaN(wtVal) && targetWt > 0 && wtTol > 0) {
@@ -1519,35 +1736,17 @@
               const diff = wtVal - targetWt;
               if (diff < -wtTol) {
                 defects.push({
-                  type: 'RPT',
-                  mcNo: report.mcNo,
-                  product: report.productName,
-                  shift: shiftLabel,
-                  location: loc,
-                  parameter: 'Weight',
-                  measured: wtVal + ' g',
-                  spec: targetWt + ' ±' + wtTol + 'g',
-                  deviation: diff.toFixed(1) + ' g',
-                  polarity: '-',
-                  severity: 'UNDER (-)'
+                  type: 'RPT', mcNo: report.mcNo, product: report.productName, shift: shiftLabel,
+                  location: loc, parameter: 'Weight', measured: wtVal + ' g', spec: targetWt + ' ±' + wtTol + 'g',
+                  deviation: diff.toFixed(1) + ' g', polarity: '-', severity: 'UNDER (-)'
                 });
               } else if (diff > wtTol) {
                 defects.push({
-                  type: 'RPT',
-                  mcNo: report.mcNo,
-                  product: report.productName,
-                  shift: shiftLabel,
-                  location: loc,
-                  parameter: 'Weight',
-                  measured: wtVal + ' g',
-                  spec: targetWt + ' ±' + wtTol + 'g',
-                  deviation: '+' + diff.toFixed(1) + ' g',
-                  polarity: '+',
-                  severity: 'OVER (+)'
+                  type: 'RPT', mcNo: report.mcNo, product: report.productName, shift: shiftLabel,
+                  location: loc, parameter: 'Weight', measured: wtVal + ' g', spec: targetWt + ' ±' + wtTol + 'g',
+                  deviation: '+' + diff.toFixed(1) + ' g', polarity: '+', severity: 'OVER (+)'
                 });
-              } else {
-                passedReadings++;
-              }
+              } else passedReadings++;
             }
           });
         } else if (report.type === 'VLT') {
@@ -1558,21 +1757,12 @@
               totalReadings++;
               if (minVlt > 0 && vltVal < minVlt) {
                 defects.push({
-                  type: 'VLT',
-                  mcNo: report.mcNo,
-                  product: report.productName,
-                  shift: shiftLabel,
-                  location: row.mould ? 'M-' + row.mould : 'Row #' + (idx + 1),
-                  parameter: 'Vertical Load',
-                  measured: vltVal + ' Kgf',
-                  spec: 'Min ' + minVlt + ' Kgf',
-                  deviation: (vltVal - minVlt).toFixed(0) + ' Kgf',
-                  polarity: '-',
-                  severity: 'LOW (-)'
+                  type: 'VLT', mcNo: report.mcNo, product: report.productName, shift: shiftLabel,
+                  location: row.mould ? 'M-' + row.mould : 'Row #' + (idx + 1), parameter: 'Vertical Load',
+                  measured: vltVal + ' Kgf', spec: 'Min ' + minVlt + ' Kgf',
+                  deviation: (vltVal - minVlt).toFixed(0) + ' Kgf', polarity: '-', severity: 'LOW (-)'
                 });
-              } else {
-                passedReadings++;
-              }
+              } else passedReadings++;
             }
           });
         } else if (report.type === 'WT') {
@@ -1587,42 +1777,22 @@
               totalReadings++;
               if (minSpec > 0 && minVal < minSpec) {
                 defects.push({
-                  type: 'WT (DG)',
-                  mcNo: report.mcNo,
-                  product: report.productName,
-                  shift: shiftLabel,
-                  location: loc,
-                  parameter: 'Min Wall',
-                  measured: minVal.toFixed(2) + ' mm',
-                  spec: 'Min ' + minSpec.toFixed(2),
-                  deviation: (minVal - minSpec).toFixed(2) + ' mm',
-                  polarity: '-',
-                  severity: 'THIN (-)'
+                  type: 'WT (DG)', mcNo: report.mcNo, product: report.productName, shift: shiftLabel,
+                  location: loc, parameter: 'Min Wall', measured: minVal.toFixed(2) + ' mm', spec: 'Min ' + minSpec.toFixed(2),
+                  deviation: (minVal - minSpec).toFixed(2) + ' mm', polarity: '-', severity: 'THIN (-)'
                 });
-              } else {
-                passedReadings++;
-              }
+              } else passedReadings++;
             }
 
             if (!isNaN(maxVal)) {
               totalReadings++;
               if (maxSpec > 0 && maxVal > maxSpec) {
                 defects.push({
-                  type: 'WT (DG)',
-                  mcNo: report.mcNo,
-                  product: report.productName,
-                  shift: shiftLabel,
-                  location: loc,
-                  parameter: 'Max Wall',
-                  measured: maxVal.toFixed(2) + ' mm',
-                  spec: 'Max ' + maxSpec.toFixed(2),
-                  deviation: '+' + (maxVal - maxSpec).toFixed(2) + ' mm',
-                  polarity: '+',
-                  severity: 'THICK (+)'
+                  type: 'WT (DG)', mcNo: report.mcNo, product: report.productName, shift: shiftLabel,
+                  location: loc, parameter: 'Max Wall', measured: maxVal.toFixed(2) + ' mm', spec: 'Max ' + maxSpec.toFixed(2),
+                  deviation: '+' + (maxVal - maxSpec).toFixed(2) + ' mm', polarity: '+', severity: 'THICK (+)'
                 });
-              } else {
-                passedReadings++;
-              }
+              } else passedReadings++;
             }
           });
         }
@@ -1791,19 +1961,13 @@
           const weight = document.getElementById('rpt-r' + sec + '-wt').value.trim();
           const rpt = document.getElementById('rpt-r' + sec + '-val').value.trim();
           const note = document.getElementById('rpt-r' + sec + '-note').value.trim();
-          if (mould || weight || rpt || note) {
-            rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt, note: note });
-          }
+          if (mould || weight || rpt || note) rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt, note: note });
         }
 
         reports.unshift({
-          id: 'rpt-' + Date.now(),
-          type: 'RPT',
-          docNo: 'HGL-IMS-QAD-L4-18',
-          title: 'Internal Pressure Testing Report',
-          date: document.getElementById('rpt-date').value || getTodayISO(),
-          shiftName: shiftName,
-          shiftTime: shiftTime,
+          id: 'rpt-' + Date.now(), type: 'RPT', docNo: 'HGL-IMS-QAD-L4-18',
+          title: 'Internal Pressure Testing Report', date: document.getElementById('rpt-date').value || getTodayISO(),
+          shiftName: shiftName, shiftTime: shiftTime,
           submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           mcNo: document.getElementById('rpt-mc-no').value.trim() || 'IS-01',
           productName: document.getElementById('rpt-bottle-name').value.trim() || 'Standard Bottle',
@@ -1820,6 +1984,7 @@
 
         saveReports();
         showToast('RPT Locked & Saved', shiftName + ' (' + shiftTime + ') added to Tests History.');
+        if (isAutoExportEnabled()) window.generateExcelWorkbook(true);
         window.switchView('dashboard', true);
       };
 
@@ -1893,13 +2058,9 @@
         }
 
         reports.unshift({
-          id: 'vlt-' + Date.now(),
-          type: 'VLT',
-          docNo: 'HGL-IMS-QAD-L4-68',
-          title: 'Vertical Load Testing Report',
-          date: document.getElementById('vlt-date').value || getTodayISO(),
-          shiftName: shiftName,
-          shiftTime: shiftTime,
+          id: 'vlt-' + Date.now(), type: 'VLT', docNo: 'HGL-IMS-QAD-L4-68',
+          title: 'Vertical Load Testing Report', date: document.getElementById('vlt-date').value || getTodayISO(),
+          shiftName: shiftName, shiftTime: shiftTime,
           submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           mcNo: document.getElementById('vlt-mc-no').value.trim() || 'IS-02',
           productName: document.getElementById('vlt-bottle-name').value.trim() || 'Standard Bottle',
@@ -1910,6 +2071,7 @@
 
         saveReports();
         showToast('VLT Locked & Saved', shiftName + ' (' + shiftTime + ') added to Tests History.');
+        if (isAutoExportEnabled()) window.generateExcelWorkbook(true);
         window.switchView('dashboard', true);
       };
 
@@ -2006,14 +2168,9 @@
         }
 
         reports.unshift({
-          id: 'wt-' + Date.now(),
-          type: 'WT',
-          docNo: 'HGL-IMS-QAD-L4-29',
-          title: 'Wall Thickness Report (DG)',
-          date: document.getElementById('wt-date').value || getTodayISO(),
-          shiftName: shiftName,
-          shiftTime: shiftTime,
-          method: document.getElementById('wt-method').value,
+          id: 'wt-' + Date.now(), type: 'WT', docNo: 'HGL-IMS-QAD-L4-29',
+          title: 'Wall Thickness Report (DG)', date: document.getElementById('wt-date').value || getTodayISO(),
+          shiftName: shiftName, shiftTime: shiftTime, method: document.getElementById('wt-method').value,
           submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           mcNo: document.getElementById('wt-mc-no').value.trim() || 'IS-06',
           productName: document.getElementById('wt-job-name').value.trim() || 'Standard Bottle',
@@ -2030,6 +2187,7 @@
 
         saveReports();
         showToast('Wall Thickness Locked & Saved', shiftName + ' (' + shiftTime + ') added to Tests History.');
+        if (isAutoExportEnabled()) window.generateExcelWorkbook(true);
         window.switchView('dashboard', true);
       };
 
@@ -2042,24 +2200,12 @@
         const src = (domImg && domImg.getAttribute('src')) || LOGO_SRC;
         const img = new Image();
         const isExternalHttp = /^https?:\/\//i.test(src) && src.indexOf(window.location.origin) !== 0;
-        if (isExternalHttp) {
-          img.crossOrigin = 'anonymous';
-        }
-        img.onload = function () {
-          cachedLogoImg = img;
-          callback(img);
-        };
-        img.onerror = function () {
-          if (domImg && domImg.complete && domImg.naturalWidth > 0) {
-            callback(domImg);
-          } else {
-            callback(null);
-          }
-        };
+        if (isExternalHttp) img.crossOrigin = 'anonymous';
+        img.onload = function () { cachedLogoImg = img; callback(img); };
+        img.onerror = function () { callback(domImg && domImg.complete && domImg.naturalWidth > 0 ? domImg : null); };
         img.src = src;
       }
 
-      /* Canvas Photo-Format Single-Shift QAD Sheet Renderer */
       function renderReportPhotoCanvas(report, onReady) {
         const canvas = document.getElementById('qad-photo-canvas');
         const ctx = canvas.getContext('2d');
@@ -2082,18 +2228,12 @@
         ctx.strokeRect(margin + 220, margin, boxW - 560, headerH);
         ctx.strokeRect(margin + boxW - 340, margin, 340, headerH);
 
-        function paintRest(logoImg) {
+        ensureLogoImage(function (logoImg) {
           if (logoImg && logoImg.naturalWidth > 0) {
-            const maxW = 196;
-            const maxH = 116;
-            const ratio = Math.min(maxW / logoImg.naturalWidth, maxH / logoImg.naturalHeight);
+            const ratio = Math.min(196 / logoImg.naturalWidth, 116 / logoImg.naturalHeight);
             const drawW = logoImg.naturalWidth * ratio;
             const drawH = logoImg.naturalHeight * ratio;
-            ctx.drawImage(logoImg, margin + 110 - drawW / 2, margin + 24 + (maxH - drawH) / 2, drawW, drawH);
-          } else {
-            ctx.fillStyle = '#002D72';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText('Haldyn Glass Ltd.', margin + 45, margin + 88);
+            ctx.drawImage(logoImg, margin + 110 - drawW / 2, margin + 24 + (116 - drawH) / 2, drawW, drawH);
           }
 
           ctx.textAlign = 'center';
@@ -2138,33 +2278,14 @@
             x += colWidths[i];
           });
 
-          const entries = [];
-          (report.rows || []).forEach(function (r, idx) {
+          const entries = (report.rows || []).map(function (r, idx) {
             if (report.type === 'RPT') {
-              entries.push({
-                loc: 'Sec ' + r.sec,
-                mould: r.mould || '-',
-                reading: 'Wt:' + (r.weight || '-') + 'g | RPT:' + (r.rpt || '-'),
-                spec: 'Min ' + (report.specs && report.specs.minRpt || '-'),
-                note: r.note || '-'
-              });
-            } else if (report.type === 'VLT') {
-              entries.push({
-                loc: 'Row ' + (idx + 1),
-                mould: r.mould || '-',
-                reading: (r.vlt || '-') + ' Kgf',
-                spec: 'Min ' + (report.specs && report.specs.minVlt || '-'),
-                note: r.remark || '-'
-              });
-            } else {
-              entries.push({
-                loc: 'Sec ' + r.sec,
-                mould: r.fr + ' / M-' + (r.mno || '-'),
-                reading: 'Min:' + (r.min || '-') + ' Max:' + (r.max || '-') + ' R:' + (r.ratio || '-'),
-                spec: (report.specs && report.specs.minWall || '-') + '–' + (report.specs && report.specs.maxWall || '-') + ' mm',
-                note: r.recheck ? 'Recheck: ' + r.recheck : (r.area || '-')
-              });
+              return { loc: 'Sec ' + r.sec, mould: r.mould || '-', reading: 'Wt:' + (r.weight || '-') + 'g | RPT:' + (r.rpt || '-'), spec: 'Min ' + (report.specs && report.specs.minRpt || '-'), note: r.note || '-' };
             }
+            if (report.type === 'VLT') {
+              return { loc: 'Row ' + (idx + 1), mould: r.mould || '-', reading: (r.vlt || '-') + ' Kgf', spec: 'Min ' + (report.specs && report.specs.minVlt || '-'), note: r.remark || '-' };
+            }
+            return { loc: 'Sec ' + r.sec, mould: r.fr + ' / M-' + (r.mno || '-'), reading: 'Min:' + (r.min || '-') + ' Max:' + (r.max || '-') + ' R:' + (r.ratio || '-'), spec: (report.specs && report.specs.minWall || '-') + '–' + (report.specs && report.specs.maxWall || '-') + ' mm', note: r.recheck ? 'Recheck: ' + r.recheck : (r.area || '-') };
           });
 
           const maxRows = Math.min(entries.length, 30);
@@ -2172,8 +2293,7 @@
             const rowY = tableTop + 34 + i * 32;
             const e = entries[i];
             let cx = margin;
-            const vals = [e.loc, e.mould, e.reading, e.spec, e.note];
-            vals.forEach(function (v, idx) {
+            [e.loc, e.mould, e.reading, e.spec, e.note].forEach(function (v, idx) {
               ctx.strokeRect(cx, rowY, colWidths[idx], 32);
               ctx.fillStyle = '#0f172a';
               ctx.font = '12px monospace';
@@ -2182,35 +2302,12 @@
             });
           }
 
-          const stats = analyzeReport(report);
-          const footY = height - margin - 130;
-          ctx.strokeRect(margin, footY, boxW, 130);
-          ctx.font = 'bold 13px sans-serif';
-          ctx.fillStyle = stats.defects.length > 0 ? '#991b1b' : '#065f46';
-          ctx.fillText(
-            stats.defects.length > 0
-              ? 'CRITICAL DEFECTS (+/-): ' + stats.defects.map(function (d) { return d.location + ' ' + d.deviation; }).join(' | ')
-              : 'STATUS: All readings for ' + (report.shiftName || 'Shift') + ' (' + (report.shiftTime || '--:--') + ') within spec.',
-            margin + 16,
-            footY + 38
-          );
-          ctx.fillStyle = '#334155';
-          ctx.font = '12px sans-serif';
-          ctx.fillText('Remarks: ' + (report.remarks || '-'), margin + 16, footY + 72);
-          ctx.fillText('Locked Single-Shift QAD Sheet — Haldyn Glass Ltd.', margin + 16, footY + 106);
-
           let dataUrl = '';
-          try {
-            dataUrl = canvas.toDataURL('image/png');
-          } catch (e) {
-            dataUrl = '';
-          }
+          try { dataUrl = canvas.toDataURL('image/png'); } catch (e) { dataUrl = ''; }
           latestShareDataUrl = dataUrl;
           latestShareFilename = (report.docNo || report.type) + '-' + (report.shiftName || 'Shift') + '-' + (report.date || getTodayISO()) + '.png';
           if (typeof onReady === 'function') onReady(dataUrl);
-        }
-
-        ensureLogoImage(paintRest);
+        });
       }
 
       function buildSummaryText(targetReports) {
@@ -2232,21 +2329,13 @@
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try {
-          document.execCommand('copy');
-          showToast('Copied', 'Summary copied to clipboard.');
-        } catch (e) {
-          showToast('Copy Ready', 'Use Ctrl+C to copy.');
-        }
+        try { document.execCommand('copy'); showToast('Copied', 'Summary copied to clipboard.'); } catch (e) {}
         document.body.removeChild(ta);
       }
 
       window.openExecutiveShareModal = function () {
         const filtered = getFilteredReports();
-        if (filtered.length === 0) {
-          showToast('No Reports', 'Submit a test sheet first.');
-          return;
-        }
+        if (filtered.length === 0) { showToast('No Reports', 'Submit a test sheet first.'); return; }
         renderReportPhotoCanvas(filtered[0], function (url) {
           document.getElementById('share-photo-preview').src = url || LOGO_SRC;
           document.getElementById('share-text-box').value = buildSummaryText(filtered);
@@ -2264,9 +2353,7 @@
         });
       };
 
-      window.closeShareModal = function () {
-        document.getElementById('share-modal').classList.remove('is-open');
-      };
+      window.closeShareModal = function () { document.getElementById('share-modal').classList.remove('is-open'); };
 
       window.downloadSharePhoto = function () {
         if (!latestShareDataUrl) return;
@@ -2279,13 +2366,8 @@
         showToast('PNG Downloaded', latestShareFilename);
       };
 
-      window.copyShareText = function () {
-        copySummary(document.getElementById('share-text-box').value);
-      };
-
-      window.copyExecutiveSummary = function () {
-        copySummary(buildSummaryText(getFilteredReports()));
-      };
+      window.copyShareText = function () { copySummary(document.getElementById('share-text-box').value); };
+      window.copyExecutiveSummary = function () { copySummary(buildSummaryText(getFilteredReports())); };
 
       window.shareViaWhatsApp = function () {
         const text = document.getElementById('share-text-box').value;
@@ -2308,9 +2390,7 @@
             await navigator.share({ title: 'Haldyn Glass Ltd. — QAD Sheet', text: text });
             return;
           }
-        } catch (e) {
-          // Fallback below
-        }
+        } catch (e) {}
         window.downloadSharePhoto();
         copySummary(text);
       };
@@ -2319,37 +2399,23 @@
         const r = reports.find(function (item) { return item.id === id; });
         if (!r) return;
         renderReportPhotoCanvas(r, function (url) {
-          document.getElementById('view-report-title').textContent =
-            r.title + ' — ' + (r.shiftName || 'Shift') + ' (' + (r.shiftTime || '--:--') + ')';
+          document.getElementById('view-report-title').textContent = r.title + ' — ' + (r.shiftName || 'Shift') + ' (' + (r.shiftTime || '--:--') + ')';
           document.getElementById('view-report-photo').src = url || LOGO_SRC;
-          document.getElementById('view-modal-share-btn').onclick = function () {
-            window.closeViewReportModal();
-            window.shareSingleReport(r.id);
-          };
-          document.getElementById('view-modal-print-btn').onclick = function () {
-            window.printLockedReport(r.id);
-          };
+          document.getElementById('view-modal-share-btn').onclick = function () { window.closeViewReportModal(); window.shareSingleReport(r.id); };
+          document.getElementById('view-modal-print-btn').onclick = function () { window.printLockedReport(r.id); };
           document.getElementById('view-report-modal').classList.add('is-open');
         });
       };
 
-      window.closeViewReportModal = function () {
-        document.getElementById('view-report-modal').classList.remove('is-open');
-      };
+      window.closeViewReportModal = function () { document.getElementById('view-report-modal').classList.remove('is-open'); };
 
       window.printLockedReport = function (id) {
         const r = reports.find(function (item) { return item.id === id; });
         if (!r) return;
         renderReportPhotoCanvas(r, function (url) {
           const win = window.open('', '_blank', 'noopener,noreferrer');
-          if (!win) {
-            showToast('Popup Blocked', 'Allow popups to print the QAD sheet.');
-            return;
-          }
-          win.document.write(
-            '<html><head><title>' + r.docNo + '</title><style>body{margin:0;display:flex;justify-content:center;background:#fff;}img{max-width:100%;height:auto;}</style></head>' +
-            '<body><img src="' + url + '" onload="window.print();" /></body></html>'
-          );
+          if (!win) { showToast('Popup Blocked', 'Allow popups to print the QAD sheet.'); return; }
+          win.document.write('<html><head><title>' + r.docNo + '</title><style>body{margin:0;display:flex;justify-content:center;background:#fff;}img{max-width:100%;height:auto;}</style></head><body><img src="' + url + '" onload="window.print();" /></body></html>');
           win.document.close();
         });
       };
@@ -2358,13 +2424,12 @@
         buildRptGrid();
         buildVltGrid(16);
         buildWtGrid();
+        document.getElementById('auto-export-toggle').checked = isAutoExportEnabled();
         document.getElementById('rpt-shift-time').addEventListener('input', function () {
-          document.getElementById('rpt-shift-badge').textContent =
-            document.getElementById('rpt-shift-select').value + ' @ ' + this.value;
+          document.getElementById('rpt-shift-badge').textContent = document.getElementById('rpt-shift-select').value + ' @ ' + this.value;
         });
         document.getElementById('vlt-shift-time').addEventListener('input', function () {
-          document.getElementById('vlt-shift-badge').textContent =
-            document.getElementById('vlt-shift-select').value + ' @ ' + this.value;
+          document.getElementById('vlt-shift-badge').textContent = document.getElementById('vlt-shift-select').value + ' @ ' + this.value;
         });
         document.getElementById('rpt-date').value = getTodayISO();
         document.getElementById('vlt-date').value = getTodayISO();
