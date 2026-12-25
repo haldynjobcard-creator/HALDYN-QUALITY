@@ -192,14 +192,6 @@
           <label for="login-pass">Password</label>
           <input type="password" id="login-pass" class="field-input" placeholder="Enter password" required />
         </div>
-        <div class="field-group">
-          <label for="login-shift">Default Shift</label>
-          <select id="login-shift" class="field-select">
-            <option value="Shift A">Shift A</option>
-            <option value="Shift B">Shift B</option>
-            <option value="Shift C">Shift C</option>
-          </select>
-        </div>
         <div id="login-error" class="login-error">Please enter both Operator ID and Password.</div>
         <button type="submit" class="btn btn-primary" style="justify-content:center; padding:11px 16px; font-size:13px;">Sign In to Dashboard</button>
       </div>
@@ -658,7 +650,6 @@
 
       const STORAGE_KEY = 'haldyn_qa_reports_v4';
       const SESSION_KEY = 'haldyn_qad_session_v1';
-      const DEFAULT_SHIFT_KEY = 'haldyn_qad_default_shift_v1';
       const LOGO_SRC = 'ss.jpg';
       const ALL_LINES = ['Line-30', 'Line-31', 'Line-32', 'Line-34', 'Line-35', 'Line-41', 'Line-42', 'Line-44', 'Line-45'];
       const DEFAULT_SELECTED_LINES = ['Line-41', 'Line-42', 'Line-44', 'Line-45'];
@@ -676,18 +667,6 @@
       let lastOpenTime = 0;
       let cachedLogoImg = null;
 
-      function readSavedDefaultShift() {
-        try {
-          const val = localStorage.getItem(DEFAULT_SHIFT_KEY);
-          return ['Shift A', 'Shift B', 'Shift C'].includes(val) ? val : 'Shift A';
-        } catch (e) { return 'Shift A'; }
-      }
-
-      function writeSavedDefaultShift(shift) {
-        if (!['Shift A', 'Shift B', 'Shift C'].includes(shift)) return;
-        try { localStorage.setItem(DEFAULT_SHIFT_KEY, shift); } catch (e) {}
-      }
-
       function readSession() {
         try {
           const raw = sessionStorage.getItem(SESSION_KEY);
@@ -702,32 +681,6 @@
         } catch (e) {}
       }
 
-      function getCurrentActiveShift() {
-        const activeView = document.querySelector('.view-section.is-active');
-        const id = activeView ? activeView.id : '';
-        const map = {
-          'view-form-rpt': 'rpt-shift-select',
-          'view-form-vlt': 'vlt-shift-select',
-          'view-form-wt': 'wt-shift-select',
-          'view-form-imp': 'imp-shift-select',
-          'view-form-ann': 'ann-shift-select'
-        };
-        if (map[id]) {
-          const sel = document.getElementById(map[id]);
-          if (sel && sel.value) return sel.value;
-        }
-        const session = readSession();
-        if (session && session.shift) return session.shift;
-        return readSavedDefaultShift();
-      }
-
-      function syncLoginShiftSelect(shift) {
-        const loginShiftEl = document.getElementById('login-shift');
-        if (loginShiftEl && ['Shift A', 'Shift B', 'Shift C'].includes(shift)) {
-          loginShiftEl.value = shift;
-        }
-      }
-
       function applySessionState() {
         const session = readSession();
         const loginScreen = document.getElementById('login-screen');
@@ -736,11 +689,10 @@
         if (session && session.user) {
           loginScreen.classList.remove('is-active');
           portalShell.classList.add('is-active');
-          badge.textContent = 'Signed in: ' + session.user + (session.shift ? ' (' + session.shift + ')' : '');
+          badge.textContent = 'Signed in: ' + session.user;
         } else {
           portalShell.classList.remove('is-active');
           loginScreen.classList.add('is-active');
-          syncLoginShiftSelect(readSavedDefaultShift());
         }
       }
 
@@ -748,7 +700,6 @@
         if (event) event.preventDefault();
         const userInput = document.getElementById('login-user');
         const passInput = document.getElementById('login-pass');
-        const shiftInput = document.getElementById('login-shift');
         const errBox = document.getElementById('login-error');
 
         const user = (userInput.value || '').trim();
@@ -758,25 +709,20 @@
           return;
         }
         errBox.classList.remove('is-visible');
-        const chosenShift = shiftInput.value || readSavedDefaultShift();
-        writeSavedDefaultShift(chosenShift);
-        writeSession({ user: user, shift: chosenShift, loggedInAt: Date.now() });
+        writeSession({ user: user, loggedInAt: Date.now() });
         passInput.value = '';
         applySessionState();
         window.switchView('dashboard', false);
-        showToast('Signed In', 'Welcome, ' + user + ' (' + chosenShift + ').');
+        showToast('Signed In', 'Welcome, ' + user + '.');
       };
 
       window.logoutPortal = function () {
-        const activeShift = getCurrentActiveShift();
-        writeSavedDefaultShift(activeShift);
-        syncLoginShiftSelect(activeShift);
         writeSession(null);
         document.getElementById('login-pass').value = '';
         document.getElementById('login-error').classList.remove('is-visible');
         applySessionState();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('Logged Out', 'Default Shift set to ' + activeShift + '. Saved reports remain intact.');
+        showToast('Logged Out', 'Returned to login page. Saved reports remain intact.');
       };
 
       function formatLocalISO(dateObj) {
@@ -1162,7 +1108,7 @@
         document.getElementById('rpt-grid-body').innerHTML = html;
       }
       window.validateRptForm = function () {};
-      window.clearRptForm = function () { ['rpt-mc-no', 'rpt-bottle-name', 'rpt-remarks', 'rpt-checked', 'rpt-verified'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('rpt-date').value = getTodayISO(); document.getElementById('rpt-shift-select').value = readSavedDefaultShift(); document.getElementById('rpt-shift-time').value = '08:00'; window.updateRptBadge(); buildRptGrid(); };
+      window.clearRptForm = function () { ['rpt-mc-no', 'rpt-bottle-name', 'rpt-remarks', 'rpt-checked', 'rpt-verified'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('rpt-date').value = getTodayISO(); document.getElementById('rpt-shift-select').value = 'Shift A'; document.getElementById('rpt-shift-time').value = '08:00'; window.updateRptBadge(); buildRptGrid(); };
       window.submitRptForm = function () {
         const rows = [];
         for (let sec = 1; sec <= 12; sec++) { const mould = document.getElementById('rpt-r' + sec + '-mould').value.trim(), weight = document.getElementById('rpt-r' + sec + '-wt').value.trim(), rpt = document.getElementById('rpt-r' + sec + '-val').value.trim(), note = document.getElementById('rpt-r' + sec + '-note').value.trim(); if (mould || weight || rpt || note) rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt, note: note }); }
@@ -1179,7 +1125,7 @@
       function buildVltGrid(count) { vltRowCount = count; let html = ''; for (let r = 1; r <= count; r++) html += '<tr><td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + r + '</td><td><input type="text" id="vlt-r' + r + '-mould" class="lab-input"></td><td><input type="number" step="1" id="vlt-r' + r + '-val" class="lab-input" oninput="validateVltForm()"></td><td><input type="text" id="vlt-r' + r + '-rem" class="lab-input lab-input-left"></td></tr>'; document.getElementById('vlt-grid-body').innerHTML = html; }
       window.addVltRows = function (extra) { buildVltGrid(vltRowCount + extra); };
       window.validateVltForm = function () {};
-      window.clearVltForm = function () { ['vlt-mc-no', 'vlt-bottle-name', 'vlt-checked'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('vlt-date').value = getTodayISO(); document.getElementById('vlt-shift-select').value = readSavedDefaultShift(); document.getElementById('vlt-shift-time').value = '09:00'; window.updateVltBadge(); buildVltGrid(16); };
+      window.clearVltForm = function () { ['vlt-mc-no', 'vlt-bottle-name', 'vlt-checked'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('vlt-date').value = getTodayISO(); document.getElementById('vlt-shift-select').value = 'Shift A'; document.getElementById('vlt-shift-time').value = '09:00'; window.updateVltBadge(); buildVltGrid(16); };
       window.submitVltForm = function () {
         const rows = [];
         for (let r = 1; r <= vltRowCount; r++) { const mould = document.getElementById('vlt-r' + r + '-mould').value.trim(), vlt = document.getElementById('vlt-r' + r + '-val').value.trim(), remark = document.getElementById('vlt-r' + r + '-rem').value.trim(); if (mould || vlt || remark) rows.push({ mould: mould, vlt: vlt, remark: remark }); }
@@ -1195,7 +1141,7 @@
 
       function buildWtGrid() { let html = ''; for (let sec = 1; sec <= 10; sec++) ['F', 'R'].forEach(function (fr, idx) { html += '<tr>' + (idx === 0 ? '<td rowspan="2" style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>' : '') + '<td style="text-align:center; font-weight:700; background:#f8fafc;">' + fr + '</td><td><input type="text" id="wt-s' + sec + '-' + fr + '-mno" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-min" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-max" class="lab-input"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-ratio" class="lab-input"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-area" class="lab-input lab-input-left"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-recheck" class="lab-input"></td></tr>'; }); document.getElementById('wt-grid-body').innerHTML = html; }
       window.validateWtForm = function () {};
-      window.clearWtForm = function () { ['wt-mc-no', 'wt-job-name', 'wt-remarks', 'wt-inspector', 'wt-supervisor', 'wt-engineer'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('wt-date').value = getTodayISO(); document.getElementById('wt-shift-select').value = readSavedDefaultShift(); document.getElementById('wt-shift-time').value = '10:30'; buildWtGrid(); };
+      window.clearWtForm = function () { ['wt-mc-no', 'wt-job-name', 'wt-remarks', 'wt-inspector', 'wt-supervisor', 'wt-engineer'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('wt-date').value = getTodayISO(); document.getElementById('wt-shift-select').value = 'Shift A'; document.getElementById('wt-shift-time').value = '10:30'; buildWtGrid(); };
       window.submitWtForm = function () {
         const rows = [];
         for (let sec = 1; sec <= 10; sec++) ['F', 'R'].forEach(function (fr) { const mno = document.getElementById('wt-s' + sec + '-' + fr + '-mno').value.trim(), min = document.getElementById('wt-s' + sec + '-' + fr + '-min').value.trim(), max = document.getElementById('wt-s' + sec + '-' + fr + '-max').value.trim(), ratio = document.getElementById('wt-s' + sec + '-' + fr + '-ratio').value.trim(), area = document.getElementById('wt-s' + sec + '-' + fr + '-area').value.trim(), recheck = document.getElementById('wt-s' + sec + '-' + fr + '-recheck').value.trim(); if (mno || min || max || ratio || area || recheck) rows.push({ sec: sec, fr: fr, mno: mno, min: min, max: max, ratio: ratio, area: area, recheck: recheck }); });
@@ -1236,7 +1182,7 @@
         });
         document.getElementById('imp-set-angle').value = '18.0';
         document.getElementById('imp-date').value = getTodayISO();
-        document.getElementById('imp-shift-select').value = readSavedDefaultShift();
+        document.getElementById('imp-shift-select').value = 'Shift A';
         document.getElementById('imp-shift-time').value = '11:00';
         window.updateImpBadge();
         buildImpGrid(20);
@@ -1336,7 +1282,7 @@
         ALL_LINES.forEach(function (l) { annValues[l] = { L: 'D1', M: 'D1', R: 'D1' }; });
         document.getElementById('ann-done-by').value = '';
         document.getElementById('ann-date').value = getTodayISO();
-        document.getElementById('ann-shift-select').value = readSavedDefaultShift();
+        document.getElementById('ann-shift-select').value = 'Shift A';
         document.getElementById('ann-shift-time').value = '07:35';
         window.updateAnnBadge();
         renderAnnLineChips();
@@ -1456,7 +1402,6 @@
       window.printLockedReport = function (id) { const r = reports.find(function (x) { return x.id === id; }); if (!r) return; renderReportPhotoCanvas(r, function (url) { const win = window.open('', '_blank', 'noopener,noreferrer'); if (!win) return; win.document.write('<html><body style="margin:0;display:flex;justify-content:center;"><img src="' + url + '" onload="window.print();" /></body></html>'); win.document.close(); }); };
 
       window.addEventListener('load', function () {
-        syncLoginShiftSelect(readSavedDefaultShift());
         buildRptGrid(); buildVltGrid(16); buildWtGrid(); buildImpGrid(20);
         clearAnnForm();
         document.getElementById('rpt-date').value = getTodayISO();
