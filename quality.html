@@ -49,9 +49,14 @@
       flex-direction: column;
     }
 
-    /* Header — scrolls normally with the page so mobile view has full vertical room */
+    /* Header — scrolls normally with the page on mobile and desktop */
+    .app-header,
+    .selector-bar {
+      position: static !important;
+      top: auto !important;
+    }
+
     .app-header {
-      position: static;
       background: var(--navy);
       color: #ffffff;
       border-bottom: 1px solid #1e293b;
@@ -527,7 +532,7 @@
       color: var(--muted);
     }
 
-    /* Official QAD Lab Forms */
+    /* Official QAD Lab Forms & Shift Selector Bar */
     .spec-bar {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -541,29 +546,75 @@
       font-weight: 600;
     }
 
-    .spec-bar input[type="number"] {
-      width: 76px;
-      padding: 4px 6px;
+    .spec-bar input[type="number"],
+    .spec-bar input[type="time"],
+    .spec-bar select {
+      padding: 5px 8px;
       border: 1px solid #94a3b8;
       border-radius: 7px;
       font-family: var(--font-mono);
       font-weight: 700;
-      text-align: center;
       background: #ffffff;
+      color: var(--navy);
+    }
+
+    .spec-bar input[type="number"] {
+      width: 76px;
+      text-align: center;
+    }
+
+    .shift-picker-bar {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+    }
+
+    .shift-picker-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .shift-picker-controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .shift-picker-controls select,
+    .shift-picker-controls input[type="time"] {
+      padding: 6px 10px;
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--navy);
+      font-family: var(--font-mono);
+      font-weight: 700;
     }
 
     .lab-table {
       width: 100%;
-      min-width: 960px;
+      min-width: 680px;
       border-collapse: collapse;
-      font-size: 11.5px;
+      font-size: 12px;
       background: #ffffff;
     }
 
     .lab-table th,
     .lab-table td {
       border: 1px solid var(--border-dark);
-      padding: 4px 6px;
+      padding: 6px 8px;
     }
 
     .lab-table th {
@@ -578,7 +629,7 @@
       background: transparent;
       outline: none;
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 12px;
       text-align: center;
       padding: 2px;
       color: var(--navy);
@@ -890,7 +941,7 @@
   <main class="main-container">
     <!-- Top Quick-Guide Banner -->
     <div class="guide-banner no-print">
-      <strong>How to Operate:</strong> Select a test radio button (<strong>RPT</strong>, <strong>VLT</strong>, or <strong>Wall Thickness DG</strong>) to fill the official QAD sheet, then click <strong>Submit to Dashboard</strong> to save and lock it (read-only). Open <strong>Tests History</strong> to view, share as a photo-format PNG, or print locked sheets.
+      <strong>How to Operate:</strong> Select a test (<strong>RPT</strong>, <strong>VLT</strong>, or <strong>Wall Thickness DG</strong>), choose the <strong>Shift</strong> and <strong>Time</strong>, enter only that shift's readings, and click <strong>Submit to Dashboard</strong>. Each report locks with that single shift, time, and readings.
     </div>
 
     <!-- VIEW 1: DASHBOARD -->
@@ -899,7 +950,7 @@
         <div class="toolbar">
           <div>
             <h2 class="section-title">Daily QA Executive Summary &amp; Defect Monitor</h2>
-            <p class="section-sub">Live summary of submitted tests with automatic <strong>(-)</strong> below-min and <strong>(+)</strong> above-max critical defect detection.</p>
+            <p class="section-sub">Single-shift reports with automatic <strong>(-)</strong> below-min and <strong>(+)</strong> above-max critical defect detection.</p>
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-emerald" onclick="openExecutiveShareModal()">Share to Head</button>
@@ -923,7 +974,7 @@
         <div class="card card-pad">
           <div class="kpi-label">Readings Checked</div>
           <div id="kpi-total-readings" class="kpi-value">0</div>
-          <div class="kpi-meta">Across submitted QAD sheets</div>
+          <div class="kpi-meta">Across submitted single-shift sheets</div>
         </div>
 
         <div class="card card-pad">
@@ -957,7 +1008,7 @@
               <tr>
                 <th>Test</th>
                 <th>M/c &amp; Job</th>
-                <th>Shift</th>
+                <th>Shift &amp; Time</th>
                 <th>Location</th>
                 <th>Parameter</th>
                 <th>Measured / Spec</th>
@@ -975,7 +1026,7 @@
         <div class="card-pad toolbar" style="border-bottom: 1px solid #e2e8f0;">
           <div>
             <h3 class="section-title" style="font-size: 16px;">Tests History (Locked Read-Only)</h3>
-            <p class="section-sub">Submitted reports are permanently locked—no edit or clear-history actions.</p>
+            <p class="section-sub">Each entry shows only its selected shift, time, and readings.</p>
           </div>
           <div class="no-print">
             <select id="filter-test-type" onchange="renderDashboard()" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; background: #f8fafc;">
@@ -1010,72 +1061,58 @@
       </div>
 
       <div class="card card-pad table-wrap">
+        <div class="shift-picker-bar no-print">
+          <strong>Selected Report Scope: Only this shift &amp; time will appear in the report</strong>
+          <div class="shift-picker-controls">
+            <label>Shift:
+              <select id="rpt-shift-select" onchange="syncRptShiftTime()">
+                <option value="I-Shift">I-Shift</option>
+                <option value="II-Shift">II-Shift</option>
+                <option value="III-Shift">III-Shift</option>
+                <option value="IV-Shift">IV-Shift</option>
+              </select>
+            </label>
+            <label>Time:
+              <input type="time" id="rpt-shift-time" value="08:00">
+            </label>
+          </div>
+        </div>
+
         <table class="lab-table">
           <tr>
-            <td rowspan="5" colspan="3" style="text-align:center; font-weight:800;">
+            <td rowspan="3" colspan="2" style="text-align:center; font-weight:800;">
               <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" onerror="this.style.outline='2px solid #dc2626';" />
-              <span style="font-size:10px; font-weight:600; color:#475569;">Internal Pressure Testing Report</span>
+              <span style="font-size:10px; font-weight:600; color:#475569;">Single-Shift RPT</span>
             </td>
-            <td colspan="6" style="font-weight:800; text-align:center;">Format — IMS / QAD</td>
-            <td colspan="2" style="font-weight:700;">Doc No.</td>
-            <td colspan="2" style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-18</td>
+            <td colspan="2" style="text-align:center; font-size:15px; font-weight:800;">Internal Pressure Testing Report (RPT)</td>
+            <td><strong>Doc No.</strong></td>
+            <td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-18</td>
           </tr>
           <tr>
-            <td colspan="6" rowspan="4" style="text-align:center; font-size:15px; font-weight:800;">Internal Pressure Testing Report (RPT)</td>
-            <td colspan="2">Issue No./Date</td>
-            <td colspan="2" style="font-family:var(--font-mono);">01/01-01-2023</td>
+            <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="rpt-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-04"></td>
+            <td colspan="2"><strong>Date:</strong> <input type="date" id="rpt-date" class="lab-input lab-input-left"></td>
           </tr>
           <tr>
-            <td colspan="2">Rev. No./Date</td>
-            <td colspan="2" style="font-family:var(--font-mono);">02/10-04-2026</td>
+            <td colspan="2"><strong>Bottle Name:</strong> <input type="text" id="rpt-bottle-name" class="lab-input lab-input-left" placeholder="e.g. 330ml Flint"></td>
+            <td colspan="2"><strong>Shift / Time:</strong> <span id="rpt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">I-Shift @ 08:00</span></td>
           </tr>
           <tr>
-            <td colspan="2">Effective</td>
-            <td colspan="2" style="font-family:var(--font-mono);">10-04-2026</td>
-          </tr>
-          <tr>
-            <td colspan="2">Page</td>
-            <td colspan="2" style="font-family:var(--font-mono);">1 of 1</td>
-          </tr>
-          <tr>
-            <td colspan="3"><strong>M/c No.:</strong> <input type="text" id="rpt-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-04"></td>
-            <td colspan="6"><strong>Bottle Name:</strong> <input type="text" id="rpt-bottle-name" class="lab-input lab-input-left" placeholder="e.g. 330ml Flint"></td>
-            <td colspan="4"><strong>Date:</strong> <input type="date" id="rpt-date" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr>
-            <th rowspan="2">Sec #</th>
-            <th colspan="3">Shift I — Time: <input type="time" id="rpt-s1-time" value="08:00"></th>
-            <th colspan="3">Shift II — Time: <input type="time" id="rpt-s2-time" value="16:00"></th>
-            <th colspan="3">Shift III — Time: <input type="time" id="rpt-s3-time" value="00:00"></th>
-            <th colspan="3">Shift IV — Time: <input type="time" id="rpt-s4-time" value="04:00"></th>
-          </tr>
-          <tr>
-            <th>Mould</th><th>Wt (g)</th><th>RPT</th>
-            <th>Mould</th><th>Wt (g)</th><th>RPT</th>
-            <th>Mould</th><th>Wt (g)</th><th>RPT</th>
-            <th>Mould</th><th>Wt (g)</th><th>RPT</th>
+            <th>Sec #</th>
+            <th>Mould</th>
+            <th>Wt (g)</th>
+            <th>RPT</th>
+            <th colspan="2">Reading Note</th>
           </tr>
           <tbody id="rpt-grid-body"></tbody>
           <tr>
             <td><strong>Remarks</strong></td>
-            <td colspan="3"><input type="text" id="rpt-s1-remarks" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s2-remarks" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s3-remarks" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s4-remarks" class="lab-input lab-input-left"></td>
+            <td colspan="5"><input type="text" id="rpt-remarks" class="lab-input lab-input-left" placeholder="Shift observations"></td>
           </tr>
           <tr>
             <td><strong>Checked By</strong></td>
-            <td colspan="3"><input type="text" id="rpt-s1-checked" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s2-checked" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s3-checked" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s4-checked" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr>
+            <td colspan="2"><input type="text" id="rpt-checked" class="lab-input lab-input-left"></td>
             <td><strong>Verified By</strong></td>
-            <td colspan="3"><input type="text" id="rpt-s1-verified" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s2-verified" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s3-verified" class="lab-input lab-input-left"></td>
-            <td colspan="3"><input type="text" id="rpt-s4-verified" class="lab-input lab-input-left"></td>
+            <td colspan="2"><input type="text" id="rpt-verified" class="lab-input lab-input-left"></td>
           </tr>
         </table>
       </div>
@@ -1099,37 +1136,48 @@
       </div>
 
       <div class="card card-pad table-wrap">
+        <div class="shift-picker-bar no-print">
+          <strong>Selected Report Scope: Only this shift &amp; time will appear in the report</strong>
+          <div class="shift-picker-controls">
+            <label>Shift:
+              <select id="vlt-shift-select" onchange="syncVltShiftTime()">
+                <option value="I-Shift">I-Shift</option>
+                <option value="II-Shift">II-Shift</option>
+                <option value="III-Shift">III-Shift</option>
+              </select>
+            </label>
+            <label>Time:
+              <input type="time" id="vlt-shift-time" value="09:00">
+            </label>
+          </div>
+        </div>
+
         <table class="lab-table">
           <tr>
-            <td colspan="5" style="font-weight:800; font-size:15px; text-align:center;">
+            <td colspan="2" style="font-weight:800; font-size:15px; text-align:center;">
               <span style="display:inline-flex; align-items:center; gap:8px; justify-content:center;">
                 <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
-                <span>— Vertical Load Testing Report (VLT)</span>
+                <span>Vertical Load Testing Report (VLT)</span>
               </span>
             </td>
-            <td colspan="2"><strong>Doc No.</strong></td>
-            <td colspan="2" style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-68</td>
+            <td><strong>Doc No.</strong></td>
+            <td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-68</td>
           </tr>
           <tr>
-            <td colspan="3"><strong>M/c No.:</strong> <input type="text" id="vlt-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-02"></td>
-            <td colspan="3"><strong>Bottle Name:</strong> <input type="text" id="vlt-bottle-name" class="lab-input lab-input-left" placeholder="e.g. 500ml Sauce"></td>
-            <td colspan="3"><strong>Date:</strong> <input type="date" id="vlt-date" class="lab-input lab-input-left"></td>
+            <td><strong>M/c No.:</strong> <input type="text" id="vlt-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-02"></td>
+            <td><strong>Bottle Name:</strong> <input type="text" id="vlt-bottle-name" class="lab-input lab-input-left" placeholder="e.g. 500ml Sauce"></td>
+            <td><strong>Date:</strong> <input type="date" id="vlt-date" class="lab-input lab-input-left"></td>
+            <td><strong>Shift / Time:</strong> <span id="vlt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">I-Shift @ 09:00</span></td>
           </tr>
           <tr>
-            <th colspan="3">I - Shift (Time: <input type="time" id="vlt-s1-time" value="09:00">)</th>
-            <th colspan="3">II - Shift (Time: <input type="time" id="vlt-s2-time" value="17:00">)</th>
-            <th colspan="3">III - Shift (Time: <input type="time" id="vlt-s3-time" value="01:00">)</th>
-          </tr>
-          <tr>
-            <th>Mould No.</th><th>VLT (Kgf)</th><th>Remark</th>
-            <th>Mould No.</th><th>VLT (Kgf)</th><th>Remark</th>
-            <th>Mould No.</th><th>VLT (Kgf)</th><th>Remark</th>
+            <th>#</th>
+            <th>Mould No.</th>
+            <th>VLT (Kgf)</th>
+            <th>Remark</th>
           </tr>
           <tbody id="vlt-grid-body"></tbody>
           <tr>
-            <td colspan="3"><strong>Checked by:</strong> <input type="text" id="vlt-s1-checked" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Checked by:</strong> <input type="text" id="vlt-s2-checked" class="lab-input lab-input-left"></td>
-            <td colspan="3"><strong>Checked by:</strong> <input type="text" id="vlt-s3-checked" class="lab-input lab-input-left"></td>
+            <td colspan="4"><strong>Checked by:</strong> <input type="text" id="vlt-checked" class="lab-input lab-input-left"></td>
           </tr>
         </table>
       </div>
@@ -1153,55 +1201,55 @@
       </div>
 
       <div class="card card-pad table-wrap">
+        <div class="shift-picker-bar no-print">
+          <strong>Selected Report Scope: Only this shift &amp; time will appear in the report</strong>
+          <div class="shift-picker-controls">
+            <label>Shift:
+              <select id="wt-shift-select" onchange="syncWtShiftTime()">
+                <option value="I-Shift">I-Shift</option>
+                <option value="II-Shift">II-Shift</option>
+                <option value="III-Shift">III-Shift</option>
+              </select>
+            </label>
+            <label>Time:
+              <input type="time" id="wt-shift-time" value="10:30">
+            </label>
+            <label>Method:
+              <select id="wt-method">
+                <option>Non Contact</option>
+                <option>Contact</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
         <table class="lab-table">
           <tr>
-            <td colspan="11" style="font-weight:800; font-size:15px; text-align:center;">
+            <td colspan="6" style="font-weight:800; font-size:15px; text-align:center;">
               <span style="display:inline-flex; align-items:center; gap:8px; justify-content:center;">
                 <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
-                <span>— Wall Thickness Report (DG)</span>
+                <span>Wall Thickness Report (DG)</span>
               </span>
             </td>
-            <td colspan="2"><strong>Doc No.</strong></td>
-            <td colspan="3" style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-29</td>
+            <td><strong>Doc No.</strong></td>
+            <td style="font-family:var(--font-mono); font-weight:700;">HGL-IMS-QAD-L4-29</td>
           </tr>
           <tr>
-            <td colspan="4"><strong>M/c No.:</strong> <input type="text" id="wt-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-06"></td>
-            <td colspan="7"><strong>Job Name:</strong> <input type="text" id="wt-job-name" class="lab-input lab-input-left" placeholder="e.g. 750ml Emerald"></td>
-            <td colspan="5"><strong>Date:</strong> <input type="date" id="wt-date" class="lab-input lab-input-left"></td>
+            <td colspan="2"><strong>M/c No.:</strong> <input type="text" id="wt-mc-no" class="lab-input lab-input-left" placeholder="e.g. IS-06"></td>
+            <td colspan="3"><strong>Job Name:</strong> <input type="text" id="wt-job-name" class="lab-input lab-input-left" placeholder="e.g. 750ml Emerald"></td>
+            <td colspan="3"><strong>Date:</strong> <input type="date" id="wt-date" class="lab-input lab-input-left"></td>
           </tr>
           <tr>
-            <th colspan="8">
-              Shift 1:
-              <select id="wt-b1-shift"><option>I-Shift</option><option>II-Shift</option><option>III-Shift</option></select>
-              Time: <input type="time" id="wt-b1-time" value="10:30">
-              <select id="wt-b1-method"><option>Non Contact</option><option>Contact</option></select>
-            </th>
-            <th colspan="8">
-              Shift 2:
-              <select id="wt-b2-shift"><option>II-Shift</option><option>I-Shift</option><option>III-Shift</option></select>
-              Time: <input type="time" id="wt-b2-time" value="18:30">
-              <select id="wt-b2-method"><option>Non Contact</option><option>Contact</option></select>
-            </th>
-          </tr>
-          <tr>
-            <th>Sec</th><th>F/R</th><th>M.No</th><th>Min</th><th>Max</th><th>Ratio</th><th>Area</th><th>Recheck</th>
             <th>Sec</th><th>F/R</th><th>M.No</th><th>Min</th><th>Max</th><th>Ratio</th><th>Area</th><th>Recheck</th>
           </tr>
           <tbody id="wt-grid-body"></tbody>
           <tr>
-            <td colspan="16"><strong>Remarks:</strong> <input type="text" id="wt-remarks" class="lab-input lab-input-left" placeholder="Notes / mould adjustments"></td>
+            <td colspan="8"><strong>Remarks:</strong> <input type="text" id="wt-remarks" class="lab-input lab-input-left" placeholder="Notes / mould adjustments"></td>
           </tr>
           <tr>
-            <td colspan="8"><strong>Lab Inspector:</strong> <input type="text" id="wt-b1-inspector" class="lab-input lab-input-left"></td>
-            <td colspan="8"><strong>Lab Inspector:</strong> <input type="text" id="wt-b2-inspector" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr>
-            <td colspan="8"><strong>QC Supervisor:</strong> <input type="text" id="wt-b1-supervisor" class="lab-input lab-input-left"></td>
-            <td colspan="8"><strong>QC Supervisor:</strong> <input type="text" id="wt-b2-supervisor" class="lab-input lab-input-left"></td>
-          </tr>
-          <tr>
-            <td colspan="8"><strong>Production Engineer:</strong> <input type="text" id="wt-b1-engineer" class="lab-input lab-input-left"></td>
-            <td colspan="8"><strong>Production Engineer:</strong> <input type="text" id="wt-b2-engineer" class="lab-input lab-input-left"></td>
+            <td colspan="3"><strong>Lab Inspector:</strong> <input type="text" id="wt-inspector" class="lab-input lab-input-left"></td>
+            <td colspan="3"><strong>QC Supervisor:</strong> <input type="text" id="wt-supervisor" class="lab-input lab-input-left"></td>
+            <td colspan="2"><strong>Prod. Eng.:</strong> <input type="text" id="wt-engineer" class="lab-input lab-input-left"></td>
           </tr>
         </table>
       </div>
@@ -1210,7 +1258,7 @@
 
   <footer class="app-footer no-print">
     <div class="footer-inner">
-      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — QAD Lab Portal (Locked Read-Only)</div>
+      <div>&copy; 2026 <strong>Haldyn Glass Ltd.</strong> — QAD Lab Portal (Single-Shift Locked Read-Only)</div>
       <div style="font-family:var(--font-mono); font-size:11px;">L4-18 (RPT) • L4-68 (VLT) • L4-29 (DG)</div>
     </div>
   </footer>
@@ -1267,8 +1315,8 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'haldyn_qa_reports_v3';
-      const LOGO_SRC = 'ss.jpg'; // Upload ss.jpg in the same repo folder next to quality.html
+      const STORAGE_KEY = 'haldyn_qa_reports_v4';
+      const LOGO_SRC = 'ss.jpg';
       let reports = [];
       let latestShareDataUrl = '';
       let latestShareFilename = 'haldyn-qad-sheet.png';
@@ -1277,6 +1325,12 @@
       let lastOpenKey = '';
       let lastOpenTime = 0;
       let cachedLogoImg = null;
+
+      const SHIFT_DEFAULT_TIMES = {
+        RPT: { 'I-Shift': '08:00', 'II-Shift': '16:00', 'III-Shift': '00:00', 'IV-Shift': '04:00' },
+        VLT: { 'I-Shift': '09:00', 'II-Shift': '17:00', 'III-Shift': '01:00' },
+        WT:  { 'I-Shift': '10:30', 'II-Shift': '18:30', 'III-Shift': '02:30' }
+      };
 
       function getTodayISO() {
         const now = new Date();
@@ -1337,13 +1391,7 @@
             timeZone: 'Asia/Kolkata'
           });
         } catch (e) {
-          const h = now.getHours();
-          const ampm = h >= 12 ? 'PM' : 'AM';
-          const h12 = String(h % 12 || 12).padStart(2, '0');
-          const m = String(now.getMinutes()).padStart(2, '0');
-          const s = String(now.getSeconds()).padStart(2, '0');
-          clockEl.textContent = h12 + ':' + m + ':' + s + ' ' + ampm + ' IST';
-          dateEl.textContent = getTodayISO();
+          clockEl.textContent = getTodayISO();
         }
       }
 
@@ -1409,159 +1457,173 @@
         }
       };
 
+      window.syncRptShiftTime = function () {
+        const shift = document.getElementById('rpt-shift-select').value;
+        const timeEl = document.getElementById('rpt-shift-time');
+        timeEl.value = SHIFT_DEFAULT_TIMES.RPT[shift] || timeEl.value;
+        document.getElementById('rpt-shift-badge').textContent = shift + ' @ ' + timeEl.value;
+      };
+
+      window.syncVltShiftTime = function () {
+        const shift = document.getElementById('vlt-shift-select').value;
+        const timeEl = document.getElementById('vlt-shift-time');
+        timeEl.value = SHIFT_DEFAULT_TIMES.VLT[shift] || timeEl.value;
+        document.getElementById('vlt-shift-badge').textContent = shift + ' @ ' + timeEl.value;
+      };
+
+      window.syncWtShiftTime = function () {
+        const shift = document.getElementById('wt-shift-select').value;
+        const timeEl = document.getElementById('wt-shift-time');
+        timeEl.value = SHIFT_DEFAULT_TIMES.WT[shift] || timeEl.value;
+      };
+
       function analyzeReport(report) {
         let totalReadings = 0;
         let passedReadings = 0;
         const defects = [];
+        const shiftLabel = (report.shiftName || 'Shift') + ' (' + (report.shiftTime || '--:--') + ')';
 
         if (report.type === 'RPT') {
           const minRpt = parseFloat(report.specs && report.specs.minRpt) || 0;
           const targetWt = parseFloat(report.specs && report.specs.targetWt) || 0;
           const wtTol = parseFloat(report.specs && report.specs.wtTol) || 0;
 
-          (report.shifts || []).forEach(function (shift) {
-            (shift.rows || []).forEach(function (row) {
-              const rptVal = parseFloat(row.rpt);
-              const wtVal = parseFloat(row.weight);
-              const loc = (row.mould ? 'M-' + row.mould : 'Sec #' + row.sec);
+          (report.rows || []).forEach(function (row) {
+            const rptVal = parseFloat(row.rpt);
+            const wtVal = parseFloat(row.weight);
+            const loc = row.mould ? 'M-' + row.mould : 'Sec #' + row.sec;
 
-              if (!isNaN(rptVal)) {
-                totalReadings++;
-                if (minRpt > 0 && rptVal < minRpt) {
-                  defects.push({
-                    type: 'RPT',
-                    mcNo: report.mcNo,
-                    product: report.productName,
-                    shift: shift.name,
-                    location: loc,
-                    parameter: 'Pressure',
-                    measured: rptVal + ' Kg/Cm²',
-                    spec: 'Min ' + minRpt,
-                    deviation: (rptVal - minRpt).toFixed(2) + ' Kg/Cm²',
-                    polarity: '-',
-                    severity: 'LOW (-)'
-                  });
-                } else {
-                  passedReadings++;
-                }
+            if (!isNaN(rptVal)) {
+              totalReadings++;
+              if (minRpt > 0 && rptVal < minRpt) {
+                defects.push({
+                  type: 'RPT',
+                  mcNo: report.mcNo,
+                  product: report.productName,
+                  shift: shiftLabel,
+                  location: loc,
+                  parameter: 'Pressure',
+                  measured: rptVal + ' Kg/Cm²',
+                  spec: 'Min ' + minRpt,
+                  deviation: (rptVal - minRpt).toFixed(2) + ' Kg/Cm²',
+                  polarity: '-',
+                  severity: 'LOW (-)'
+                });
+              } else {
+                passedReadings++;
               }
+            }
 
-              if (!isNaN(wtVal) && targetWt > 0 && wtTol > 0) {
-                totalReadings++;
-                const diff = wtVal - targetWt;
-                if (diff < -wtTol) {
-                  defects.push({
-                    type: 'RPT',
-                    mcNo: report.mcNo,
-                    product: report.productName,
-                    shift: shift.name,
-                    location: loc,
-                    parameter: 'Weight',
-                    measured: wtVal + ' g',
-                    spec: targetWt + ' ±' + wtTol + 'g',
-                    deviation: diff.toFixed(1) + ' g',
-                    polarity: '-',
-                    severity: 'UNDER (-)'
-                  });
-                } else if (diff > wtTol) {
-                  defects.push({
-                    type: 'RPT',
-                    mcNo: report.mcNo,
-                    product: report.productName,
-                    shift: shift.name,
-                    location: loc,
-                    parameter: 'Weight',
-                    measured: wtVal + ' g',
-                    spec: targetWt + ' ±' + wtTol + 'g',
-                    deviation: '+' + diff.toFixed(1) + ' g',
-                    polarity: '+',
-                    severity: 'OVER (+)'
-                  });
-                } else {
-                  passedReadings++;
-                }
+            if (!isNaN(wtVal) && targetWt > 0 && wtTol > 0) {
+              totalReadings++;
+              const diff = wtVal - targetWt;
+              if (diff < -wtTol) {
+                defects.push({
+                  type: 'RPT',
+                  mcNo: report.mcNo,
+                  product: report.productName,
+                  shift: shiftLabel,
+                  location: loc,
+                  parameter: 'Weight',
+                  measured: wtVal + ' g',
+                  spec: targetWt + ' ±' + wtTol + 'g',
+                  deviation: diff.toFixed(1) + ' g',
+                  polarity: '-',
+                  severity: 'UNDER (-)'
+                });
+              } else if (diff > wtTol) {
+                defects.push({
+                  type: 'RPT',
+                  mcNo: report.mcNo,
+                  product: report.productName,
+                  shift: shiftLabel,
+                  location: loc,
+                  parameter: 'Weight',
+                  measured: wtVal + ' g',
+                  spec: targetWt + ' ±' + wtTol + 'g',
+                  deviation: '+' + diff.toFixed(1) + ' g',
+                  polarity: '+',
+                  severity: 'OVER (+)'
+                });
+              } else {
+                passedReadings++;
               }
-            });
+            }
           });
         } else if (report.type === 'VLT') {
           const minVlt = parseFloat(report.specs && report.specs.minVlt) || 0;
-          (report.shifts || []).forEach(function (shift) {
-            (shift.rows || []).forEach(function (row, idx) {
-              const vltVal = parseFloat(row.vlt);
-              if (!isNaN(vltVal)) {
-                totalReadings++;
-                if (minVlt > 0 && vltVal < minVlt) {
-                  defects.push({
-                    type: 'VLT',
-                    mcNo: report.mcNo,
-                    product: report.productName,
-                    shift: shift.name,
-                    location: row.mould ? 'M-' + row.mould : 'Row #' + (idx + 1),
-                    parameter: 'Vertical Load',
-                    measured: vltVal + ' Kgf',
-                    spec: 'Min ' + minVlt + ' Kgf',
-                    deviation: (vltVal - minVlt).toFixed(0) + ' Kgf',
-                    polarity: '-',
-                    severity: 'LOW (-)'
-                  });
-                } else {
-                  passedReadings++;
-                }
+          (report.rows || []).forEach(function (row, idx) {
+            const vltVal = parseFloat(row.vlt);
+            if (!isNaN(vltVal)) {
+              totalReadings++;
+              if (minVlt > 0 && vltVal < minVlt) {
+                defects.push({
+                  type: 'VLT',
+                  mcNo: report.mcNo,
+                  product: report.productName,
+                  shift: shiftLabel,
+                  location: row.mould ? 'M-' + row.mould : 'Row #' + (idx + 1),
+                  parameter: 'Vertical Load',
+                  measured: vltVal + ' Kgf',
+                  spec: 'Min ' + minVlt + ' Kgf',
+                  deviation: (vltVal - minVlt).toFixed(0) + ' Kgf',
+                  polarity: '-',
+                  severity: 'LOW (-)'
+                });
+              } else {
+                passedReadings++;
               }
-            });
+            }
           });
         } else if (report.type === 'WT') {
           const minSpec = parseFloat(report.specs && report.specs.minWall) || 0;
           const maxSpec = parseFloat(report.specs && report.specs.maxWall) || 0;
-          [report.block1, report.block2].forEach(function (blk) {
-            if (!blk) return;
-            (blk.rows || []).forEach(function (row) {
-              const minVal = parseFloat(row.min);
-              const maxVal = parseFloat(row.max);
-              const loc = 'Sec ' + row.sec + ' (' + row.fr + ') M-' + (row.mno || '?');
+          (report.rows || []).forEach(function (row) {
+            const minVal = parseFloat(row.min);
+            const maxVal = parseFloat(row.max);
+            const loc = 'Sec ' + row.sec + ' (' + row.fr + ') M-' + (row.mno || '?');
 
-              if (!isNaN(minVal)) {
-                totalReadings++;
-                if (minSpec > 0 && minVal < minSpec) {
-                  defects.push({
-                    type: 'WT (DG)',
-                    mcNo: report.mcNo,
-                    product: report.productName,
-                    shift: blk.shift,
-                    location: loc,
-                    parameter: 'Min Wall',
-                    measured: minVal.toFixed(2) + ' mm',
-                    spec: 'Min ' + minSpec.toFixed(2),
-                    deviation: (minVal - minSpec).toFixed(2) + ' mm',
-                    polarity: '-',
-                    severity: 'THIN (-)'
-                  });
-                } else {
-                  passedReadings++;
-                }
+            if (!isNaN(minVal)) {
+              totalReadings++;
+              if (minSpec > 0 && minVal < minSpec) {
+                defects.push({
+                  type: 'WT (DG)',
+                  mcNo: report.mcNo,
+                  product: report.productName,
+                  shift: shiftLabel,
+                  location: loc,
+                  parameter: 'Min Wall',
+                  measured: minVal.toFixed(2) + ' mm',
+                  spec: 'Min ' + minSpec.toFixed(2),
+                  deviation: (minVal - minSpec).toFixed(2) + ' mm',
+                  polarity: '-',
+                  severity: 'THIN (-)'
+                });
+              } else {
+                passedReadings++;
               }
+            }
 
-              if (!isNaN(maxVal)) {
-                totalReadings++;
-                if (maxSpec > 0 && maxVal > maxSpec) {
-                  defects.push({
-                    type: 'WT (DG)',
-                    mcNo: report.mcNo,
-                    product: report.productName,
-                    shift: blk.shift,
-                    location: loc,
-                    parameter: 'Max Wall',
-                    measured: maxVal.toFixed(2) + ' mm',
-                    spec: 'Max ' + maxSpec.toFixed(2),
-                    deviation: '+' + (maxVal - maxSpec).toFixed(2) + ' mm',
-                    polarity: '+',
-                    severity: 'THICK (+)'
-                  });
-                } else {
-                  passedReadings++;
-                }
+            if (!isNaN(maxVal)) {
+              totalReadings++;
+              if (maxSpec > 0 && maxVal > maxSpec) {
+                defects.push({
+                  type: 'WT (DG)',
+                  mcNo: report.mcNo,
+                  product: report.productName,
+                  shift: shiftLabel,
+                  location: loc,
+                  parameter: 'Max Wall',
+                  measured: maxVal.toFixed(2) + ' mm',
+                  spec: 'Max ' + maxSpec.toFixed(2),
+                  deviation: '+' + (maxVal - maxSpec).toFixed(2) + ' mm',
+                  polarity: '+',
+                  severity: 'THICK (+)'
+                });
+              } else {
+                passedReadings++;
               }
-            });
+            }
           });
         }
 
@@ -1637,16 +1699,18 @@
             const badge = st.defects.length > 0
               ? '<span class="pill pill-low">' + st.defects.length + ' Critical (+/-)</span>'
               : '<span class="pill pill-ok">Within Spec</span>';
+            const rowCount = (r.rows || []).length;
             return '<div class="history-item">' +
               '<div>' +
                 '<div class="history-meta">' +
                   '<span class="pill">' + r.type + '</span>' +
+                  '<span class="pill pill-ok">' + (r.shiftName || 'Shift') + ' • ' + (r.shiftTime || '--:--') + '</span>' +
                   '<span style="font-family:var(--font-mono); font-size:11px; color:#64748b;">' + r.docNo + '</span>' +
-                  '<span style="color:#64748b;">' + r.date + ' (' + r.submittedAt + ')</span>' +
+                  '<span style="color:#64748b;">' + r.date + '</span>' +
                   badge +
                 '</div>' +
                 '<div class="history-title">M/c: ' + r.mcNo + ' — ' + r.productName + '</div>' +
-                '<div class="history-sub">Checked: <strong>' + st.totalReadings + '</strong> | Passed: <strong>' + st.passedReadings + '</strong> | Locked Read-Only</div>' +
+                '<div class="history-sub">Readings: <strong>' + rowCount + '</strong> | Checked: <strong>' + st.totalReadings + '</strong> | Passed: <strong>' + st.passedReadings + '</strong></div>' +
               '</div>' +
               '<div class="btn-row no-print">' +
                 '<button type="button" class="btn btn-primary" onclick="viewLockedReport(\'' + r.id + '\')">View</button>' +
@@ -1658,19 +1722,18 @@
         }
       }
 
-      /* RPT Builder */
+      /* RPT Builder (Single Shift) */
       function buildRptGrid() {
         const tbody = document.getElementById('rpt-grid-body');
         let html = '';
         for (let sec = 1; sec <= 12; sec++) {
-          html += '<tr><td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>';
-          for (let s = 1; s <= 4; s++) {
-            html +=
-              '<td><input type="text" id="rpt-s' + s + '-r' + sec + '-mould" class="lab-input" placeholder="-"></td>' +
-              '<td><input type="number" step="0.1" id="rpt-s' + s + '-r' + sec + '-wt" class="lab-input" oninput="validateRptForm()"></td>' +
-              '<td><input type="number" step="0.1" id="rpt-s' + s + '-r' + sec + '-val" class="lab-input" oninput="validateRptForm()"></td>';
-          }
-          html += '</tr>';
+          html += '<tr>' +
+            '<td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>' +
+            '<td><input type="text" id="rpt-r' + sec + '-mould" class="lab-input" placeholder="-"></td>' +
+            '<td><input type="number" step="0.1" id="rpt-r' + sec + '-wt" class="lab-input" oninput="validateRptForm()"></td>' +
+            '<td><input type="number" step="0.1" id="rpt-r' + sec + '-val" class="lab-input" oninput="validateRptForm()"></td>' +
+            '<td colspan="2"><input type="text" id="rpt-r' + sec + '-note" class="lab-input lab-input-left" placeholder="Optional"></td>' +
+          '</tr>';
         }
         tbody.innerHTML = html;
       }
@@ -1681,26 +1744,21 @@
         const wtTol = parseFloat(document.getElementById('rpt-spec-wt-tol').value) || 0;
 
         for (let sec = 1; sec <= 12; sec++) {
-          for (let s = 1; s <= 4; s++) {
-            const wtInput = document.getElementById('rpt-s' + s + '-r' + sec + '-wt');
-            const valInput = document.getElementById('rpt-s' + s + '-r' + sec + '-val');
-            const wtCell = wtInput.parentElement;
-            const valCell = valInput.parentElement;
-            wtCell.className = '';
-            valCell.className = '';
+          const wtInput = document.getElementById('rpt-r' + sec + '-wt');
+          const valInput = document.getElementById('rpt-r' + sec + '-val');
+          wtInput.parentElement.className = '';
+          valInput.parentElement.className = '';
 
-            const wt = parseFloat(wtInput.value);
-            if (!isNaN(wt) && targetWt > 0) {
-              if (wt < targetWt - wtTol) wtCell.classList.add('cell-critical-low');
-              else if (wt > targetWt + wtTol) wtCell.classList.add('cell-critical-high');
-              else wtCell.classList.add('cell-ok');
-            }
+          const wt = parseFloat(wtInput.value);
+          if (!isNaN(wt) && targetWt > 0) {
+            if (wt < targetWt - wtTol) wtInput.parentElement.classList.add('cell-critical-low');
+            else if (wt > targetWt + wtTol) wtInput.parentElement.classList.add('cell-critical-high');
+            else wtInput.parentElement.classList.add('cell-ok');
+          }
 
-            const val = parseFloat(valInput.value);
-            if (!isNaN(val) && minRpt > 0) {
-              if (val < minRpt) valCell.classList.add('cell-critical-low');
-              else valCell.classList.add('cell-ok');
-            }
+          const val = parseFloat(valInput.value);
+          if (!isNaN(val) && minRpt > 0) {
+            valInput.parentElement.classList.add(val < minRpt ? 'cell-critical-low' : 'cell-ok');
           }
         }
       };
@@ -1709,38 +1767,33 @@
         document.getElementById('rpt-mc-no').value = '';
         document.getElementById('rpt-bottle-name').value = '';
         document.getElementById('rpt-date').value = getTodayISO();
-        for (let s = 1; s <= 4; s++) {
-          document.getElementById('rpt-s' + s + '-remarks').value = '';
-          document.getElementById('rpt-s' + s + '-checked').value = '';
-          document.getElementById('rpt-s' + s + '-verified').value = '';
-          for (let sec = 1; sec <= 12; sec++) {
-            document.getElementById('rpt-s' + s + '-r' + sec + '-mould').value = '';
-            document.getElementById('rpt-s' + s + '-r' + sec + '-wt').value = '';
-            document.getElementById('rpt-s' + s + '-r' + sec + '-val').value = '';
-          }
+        document.getElementById('rpt-shift-select').value = 'I-Shift';
+        document.getElementById('rpt-shift-time').value = '08:00';
+        document.getElementById('rpt-shift-badge').textContent = 'I-Shift @ 08:00';
+        document.getElementById('rpt-remarks').value = '';
+        document.getElementById('rpt-checked').value = '';
+        document.getElementById('rpt-verified').value = '';
+        for (let sec = 1; sec <= 12; sec++) {
+          document.getElementById('rpt-r' + sec + '-mould').value = '';
+          document.getElementById('rpt-r' + sec + '-wt').value = '';
+          document.getElementById('rpt-r' + sec + '-val').value = '';
+          document.getElementById('rpt-r' + sec + '-note').value = '';
         }
         window.validateRptForm();
       };
 
       window.submitRptForm = function () {
-        const shiftNames = ['I-Shift', 'II-Shift', 'III-Shift', 'IV-Shift'];
-        const shifts = [];
-        for (let s = 1; s <= 4; s++) {
-          const rows = [];
-          for (let sec = 1; sec <= 12; sec++) {
-            const mould = document.getElementById('rpt-s' + s + '-r' + sec + '-mould').value.trim();
-            const weight = document.getElementById('rpt-s' + s + '-r' + sec + '-wt').value.trim();
-            const rpt = document.getElementById('rpt-s' + s + '-r' + sec + '-val').value.trim();
-            if (mould || weight || rpt) rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt });
+        const shiftName = document.getElementById('rpt-shift-select').value;
+        const shiftTime = document.getElementById('rpt-shift-time').value || '08:00';
+        const rows = [];
+        for (let sec = 1; sec <= 12; sec++) {
+          const mould = document.getElementById('rpt-r' + sec + '-mould').value.trim();
+          const weight = document.getElementById('rpt-r' + sec + '-wt').value.trim();
+          const rpt = document.getElementById('rpt-r' + sec + '-val').value.trim();
+          const note = document.getElementById('rpt-r' + sec + '-note').value.trim();
+          if (mould || weight || rpt || note) {
+            rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt, note: note });
           }
-          shifts.push({
-            name: shiftNames[s - 1],
-            time: document.getElementById('rpt-s' + s + '-time').value,
-            remarks: document.getElementById('rpt-s' + s + '-remarks').value.trim(),
-            checkedBy: document.getElementById('rpt-s' + s + '-checked').value.trim(),
-            verifiedBy: document.getElementById('rpt-s' + s + '-verified').value.trim(),
-            rows: rows
-          });
         }
 
         reports.unshift({
@@ -1749,36 +1802,39 @@
           docNo: 'HGL-IMS-QAD-L4-18',
           title: 'Internal Pressure Testing Report',
           date: document.getElementById('rpt-date').value || getTodayISO(),
+          shiftName: shiftName,
+          shiftTime: shiftTime,
           submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           mcNo: document.getElementById('rpt-mc-no').value.trim() || 'IS-01',
           productName: document.getElementById('rpt-bottle-name').value.trim() || 'Standard Bottle',
+          remarks: document.getElementById('rpt-remarks').value.trim(),
+          checkedBy: document.getElementById('rpt-checked').value.trim(),
+          verifiedBy: document.getElementById('rpt-verified').value.trim(),
           specs: {
             minRpt: parseFloat(document.getElementById('rpt-spec-min').value) || 0,
             targetWt: parseFloat(document.getElementById('rpt-spec-weight').value) || 0,
             wtTol: parseFloat(document.getElementById('rpt-spec-wt-tol').value) || 0
           },
-          shifts: shifts
+          rows: rows
         });
 
         saveReports();
-        showToast('RPT Locked & Saved', 'Added to Tests History (read-only).');
+        showToast('RPT Locked & Saved', shiftName + ' (' + shiftTime + ') added to Tests History.');
         window.switchView('dashboard', true);
       };
 
-      /* VLT Builder */
+      /* VLT Builder (Single Shift) */
       function buildVltGrid(count) {
         vltRowCount = count;
         const tbody = document.getElementById('vlt-grid-body');
         let html = '';
         for (let r = 1; r <= count; r++) {
-          html += '<tr>';
-          for (let s = 1; s <= 3; s++) {
-            html +=
-              '<td><input type="text" id="vlt-s' + s + '-r' + r + '-mould" class="lab-input"></td>' +
-              '<td><input type="number" step="1" id="vlt-s' + s + '-r' + r + '-val" class="lab-input" oninput="validateVltForm()"></td>' +
-              '<td><input type="text" id="vlt-s' + s + '-r' + r + '-rem" class="lab-input lab-input-left"></td>';
-          }
-          html += '</tr>';
+          html += '<tr>' +
+            '<td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + r + '</td>' +
+            '<td><input type="text" id="vlt-r' + r + '-mould" class="lab-input"></td>' +
+            '<td><input type="number" step="1" id="vlt-r' + r + '-val" class="lab-input" oninput="validateVltForm()"></td>' +
+            '<td><input type="text" id="vlt-r' + r + '-rem" class="lab-input lab-input-left"></td>' +
+          '</tr>';
         }
         tbody.innerHTML = html;
       }
@@ -1786,24 +1842,18 @@
       window.addVltRows = function (extra) {
         const snap = [];
         for (let r = 1; r <= vltRowCount; r++) {
-          const obj = {};
-          for (let s = 1; s <= 3; s++) {
-            obj[s] = {
-              m: document.getElementById('vlt-s' + s + '-r' + r + '-mould').value,
-              v: document.getElementById('vlt-s' + s + '-r' + r + '-val').value,
-              rem: document.getElementById('vlt-s' + s + '-r' + r + '-rem').value
-            };
-          }
-          snap.push(obj);
+          snap.push({
+            m: document.getElementById('vlt-r' + r + '-mould').value,
+            v: document.getElementById('vlt-r' + r + '-val').value,
+            rem: document.getElementById('vlt-r' + r + '-rem').value
+          });
         }
         buildVltGrid(vltRowCount + extra);
         snap.forEach(function (obj, i) {
           const r = i + 1;
-          for (let s = 1; s <= 3; s++) {
-            document.getElementById('vlt-s' + s + '-r' + r + '-mould').value = obj[s].m;
-            document.getElementById('vlt-s' + s + '-r' + r + '-val').value = obj[s].v;
-            document.getElementById('vlt-s' + s + '-r' + r + '-rem').value = obj[s].rem;
-          }
+          document.getElementById('vlt-r' + r + '-mould').value = obj.m;
+          document.getElementById('vlt-r' + r + '-val').value = obj.v;
+          document.getElementById('vlt-r' + r + '-rem').value = obj.rem;
         });
         window.validateVltForm();
       };
@@ -1811,14 +1861,11 @@
       window.validateVltForm = function () {
         const minVlt = parseFloat(document.getElementById('vlt-spec-min').value) || 0;
         for (let r = 1; r <= vltRowCount; r++) {
-          for (let s = 1; s <= 3; s++) {
-            const input = document.getElementById('vlt-s' + s + '-r' + r + '-val');
-            const cell = input.parentElement;
-            cell.className = '';
-            const val = parseFloat(input.value);
-            if (!isNaN(val) && minVlt > 0) {
-              cell.classList.add(val < minVlt ? 'cell-critical-low' : 'cell-ok');
-            }
+          const input = document.getElementById('vlt-r' + r + '-val');
+          input.parentElement.className = '';
+          const val = parseFloat(input.value);
+          if (!isNaN(val) && minVlt > 0) {
+            input.parentElement.classList.add(val < minVlt ? 'cell-critical-low' : 'cell-ok');
           }
         }
       };
@@ -1827,29 +1874,22 @@
         document.getElementById('vlt-mc-no').value = '';
         document.getElementById('vlt-bottle-name').value = '';
         document.getElementById('vlt-date').value = getTodayISO();
+        document.getElementById('vlt-shift-select').value = 'I-Shift';
+        document.getElementById('vlt-shift-time').value = '09:00';
+        document.getElementById('vlt-shift-badge').textContent = 'I-Shift @ 09:00';
+        document.getElementById('vlt-checked').value = '';
         buildVltGrid(16);
-        for (let s = 1; s <= 3; s++) {
-          document.getElementById('vlt-s' + s + '-checked').value = '';
-        }
       };
 
       window.submitVltForm = function () {
-        const names = ['I-Shift', 'II-Shift', 'III-Shift'];
-        const shifts = [];
-        for (let s = 1; s <= 3; s++) {
-          const rows = [];
-          for (let r = 1; r <= vltRowCount; r++) {
-            const mould = document.getElementById('vlt-s' + s + '-r' + r + '-mould').value.trim();
-            const vlt = document.getElementById('vlt-s' + s + '-r' + r + '-val').value.trim();
-            const remark = document.getElementById('vlt-s' + s + '-r' + r + '-rem').value.trim();
-            if (mould || vlt || remark) rows.push({ mould: mould, vlt: vlt, remark: remark });
-          }
-          shifts.push({
-            name: names[s - 1],
-            time: document.getElementById('vlt-s' + s + '-time').value,
-            checkedBy: document.getElementById('vlt-s' + s + '-checked').value.trim(),
-            rows: rows
-          });
+        const shiftName = document.getElementById('vlt-shift-select').value;
+        const shiftTime = document.getElementById('vlt-shift-time').value || '09:00';
+        const rows = [];
+        for (let r = 1; r <= vltRowCount; r++) {
+          const mould = document.getElementById('vlt-r' + r + '-mould').value.trim();
+          const vlt = document.getElementById('vlt-r' + r + '-val').value.trim();
+          const remark = document.getElementById('vlt-r' + r + '-rem').value.trim();
+          if (mould || vlt || remark) rows.push({ mould: mould, vlt: vlt, remark: remark });
         }
 
         reports.unshift({
@@ -1858,19 +1898,22 @@
           docNo: 'HGL-IMS-QAD-L4-68',
           title: 'Vertical Load Testing Report',
           date: document.getElementById('vlt-date').value || getTodayISO(),
+          shiftName: shiftName,
+          shiftTime: shiftTime,
           submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           mcNo: document.getElementById('vlt-mc-no').value.trim() || 'IS-02',
           productName: document.getElementById('vlt-bottle-name').value.trim() || 'Standard Bottle',
+          checkedBy: document.getElementById('vlt-checked').value.trim(),
           specs: { minVlt: parseFloat(document.getElementById('vlt-spec-min').value) || 0 },
-          shifts: shifts
+          rows: rows
         });
 
         saveReports();
-        showToast('VLT Locked & Saved', 'Added to Tests History (read-only).');
+        showToast('VLT Locked & Saved', shiftName + ' (' + shiftTime + ') added to Tests History.');
         window.switchView('dashboard', true);
       };
 
-      /* Wall Thickness Builder */
+      /* Wall Thickness Builder (Single Shift) */
       function buildWtGrid() {
         const tbody = document.getElementById('wt-grid-body');
         let html = '';
@@ -1880,32 +1923,22 @@
             if (idx === 0) html += '<td rowspan="2" style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>';
             html +=
               '<td style="text-align:center; font-weight:700; background:#f8fafc;">' + fr + '</td>' +
-              '<td><input type="text" id="wt-b1-s' + sec + '-' + fr + '-mno" class="lab-input"></td>' +
-              '<td><input type="number" step="0.01" id="wt-b1-s' + sec + '-' + fr + '-min" class="lab-input" oninput="calcWtRow(1,' + sec + ',\'' + fr + '\')"></td>' +
-              '<td><input type="number" step="0.01" id="wt-b1-s' + sec + '-' + fr + '-max" class="lab-input" oninput="calcWtRow(1,' + sec + ',\'' + fr + '\')"></td>' +
-              '<td><input type="text" id="wt-b1-s' + sec + '-' + fr + '-ratio" class="lab-input"></td>' +
-              '<td><input type="text" id="wt-b1-s' + sec + '-' + fr + '-area" class="lab-input lab-input-left"></td>' +
-              '<td><input type="text" id="wt-b1-s' + sec + '-' + fr + '-recheck" class="lab-input"></td>';
-
-            if (idx === 0) html += '<td rowspan="2" style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>';
-            html +=
-              '<td style="text-align:center; font-weight:700; background:#f8fafc;">' + fr + '</td>' +
-              '<td><input type="text" id="wt-b2-s' + sec + '-' + fr + '-mno" class="lab-input"></td>' +
-              '<td><input type="number" step="0.01" id="wt-b2-s' + sec + '-' + fr + '-min" class="lab-input" oninput="calcWtRow(2,' + sec + ',\'' + fr + '\')"></td>' +
-              '<td><input type="number" step="0.01" id="wt-b2-s' + sec + '-' + fr + '-max" class="lab-input" oninput="calcWtRow(2,' + sec + ',\'' + fr + '\')"></td>' +
-              '<td><input type="text" id="wt-b2-s' + sec + '-' + fr + '-ratio" class="lab-input"></td>' +
-              '<td><input type="text" id="wt-b2-s' + sec + '-' + fr + '-area" class="lab-input lab-input-left"></td>' +
-              '<td><input type="text" id="wt-b2-s' + sec + '-' + fr + '-recheck" class="lab-input"></td>';
+              '<td><input type="text" id="wt-s' + sec + '-' + fr + '-mno" class="lab-input"></td>' +
+              '<td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-min" class="lab-input" oninput="calcWtRow(' + sec + ',\'' + fr + '\')"></td>' +
+              '<td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-max" class="lab-input" oninput="calcWtRow(' + sec + ',\'' + fr + '\')"></td>' +
+              '<td><input type="text" id="wt-s' + sec + '-' + fr + '-ratio" class="lab-input"></td>' +
+              '<td><input type="text" id="wt-s' + sec + '-' + fr + '-area" class="lab-input lab-input-left"></td>' +
+              '<td><input type="text" id="wt-s' + sec + '-' + fr + '-recheck" class="lab-input"></td>';
             html += '</tr>';
           });
         }
         tbody.innerHTML = html;
       }
 
-      window.calcWtRow = function (blockNum, sec, fr) {
-        const minVal = parseFloat(document.getElementById('wt-b' + blockNum + '-s' + sec + '-' + fr + '-min').value);
-        const maxVal = parseFloat(document.getElementById('wt-b' + blockNum + '-s' + sec + '-' + fr + '-max').value);
-        const ratioEl = document.getElementById('wt-b' + blockNum + '-s' + sec + '-' + fr + '-ratio');
+      window.calcWtRow = function (sec, fr) {
+        const minVal = parseFloat(document.getElementById('wt-s' + sec + '-' + fr + '-min').value);
+        const maxVal = parseFloat(document.getElementById('wt-s' + sec + '-' + fr + '-max').value);
+        const ratioEl = document.getElementById('wt-s' + sec + '-' + fr + '-ratio');
         if (!isNaN(minVal) && !isNaN(maxVal) && minVal > 0) {
           ratioEl.value = (maxVal / minVal).toFixed(2);
         }
@@ -1915,24 +1948,22 @@
       window.validateWtForm = function () {
         const minSpec = parseFloat(document.getElementById('wt-spec-min').value) || 0;
         const maxSpec = parseFloat(document.getElementById('wt-spec-max').value) || 0;
-        for (let b = 1; b <= 2; b++) {
-          for (let sec = 1; sec <= 10; sec++) {
-            ['F', 'R'].forEach(function (fr) {
-              const minEl = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-min');
-              const maxEl = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-max');
-              minEl.parentElement.className = '';
-              maxEl.parentElement.className = '';
+        for (let sec = 1; sec <= 10; sec++) {
+          ['F', 'R'].forEach(function (fr) {
+            const minEl = document.getElementById('wt-s' + sec + '-' + fr + '-min');
+            const maxEl = document.getElementById('wt-s' + sec + '-' + fr + '-max');
+            minEl.parentElement.className = '';
+            maxEl.parentElement.className = '';
 
-              const minVal = parseFloat(minEl.value);
-              if (!isNaN(minVal) && minSpec > 0) {
-                minEl.parentElement.classList.add(minVal < minSpec ? 'cell-critical-low' : 'cell-ok');
-              }
-              const maxVal = parseFloat(maxEl.value);
-              if (!isNaN(maxVal) && maxSpec > 0) {
-                maxEl.parentElement.classList.add(maxVal > maxSpec ? 'cell-critical-high' : 'cell-ok');
-              }
-            });
-          }
+            const minVal = parseFloat(minEl.value);
+            if (!isNaN(minVal) && minSpec > 0) {
+              minEl.parentElement.classList.add(minVal < minSpec ? 'cell-critical-low' : 'cell-ok');
+            }
+            const maxVal = parseFloat(maxEl.value);
+            if (!isNaN(maxVal) && maxSpec > 0) {
+              maxEl.parentElement.classList.add(maxVal > maxSpec ? 'cell-critical-high' : 'cell-ok');
+            }
+          });
         }
       };
 
@@ -1940,49 +1971,38 @@
         document.getElementById('wt-mc-no').value = '';
         document.getElementById('wt-job-name').value = '';
         document.getElementById('wt-date').value = getTodayISO();
+        document.getElementById('wt-shift-select').value = 'I-Shift';
+        document.getElementById('wt-shift-time').value = '10:30';
         document.getElementById('wt-remarks').value = '';
-        ['b1', 'b2'].forEach(function (b) {
-          document.getElementById('wt-' + b + '-inspector').value = '';
-          document.getElementById('wt-' + b + '-supervisor').value = '';
-          document.getElementById('wt-' + b + '-engineer').value = '';
-        });
-        for (let b = 1; b <= 2; b++) {
-          for (let sec = 1; sec <= 10; sec++) {
-            ['F', 'R'].forEach(function (fr) {
-              ['mno', 'min', 'max', 'ratio', 'area', 'recheck'].forEach(function (field) {
-                document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-' + field).value = '';
-              });
+        document.getElementById('wt-inspector').value = '';
+        document.getElementById('wt-supervisor').value = '';
+        document.getElementById('wt-engineer').value = '';
+        for (let sec = 1; sec <= 10; sec++) {
+          ['F', 'R'].forEach(function (fr) {
+            ['mno', 'min', 'max', 'ratio', 'area', 'recheck'].forEach(function (field) {
+              document.getElementById('wt-s' + sec + '-' + fr + '-' + field).value = '';
             });
-          }
+          });
         }
         window.validateWtForm();
       };
 
       window.submitWtForm = function () {
-        function extractBlock(b) {
-          const rows = [];
-          for (let sec = 1; sec <= 10; sec++) {
-            ['F', 'R'].forEach(function (fr) {
-              const mno = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-mno').value.trim();
-              const min = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-min').value.trim();
-              const max = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-max').value.trim();
-              const ratio = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-ratio').value.trim();
-              const area = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-area').value.trim();
-              const recheck = document.getElementById('wt-b' + b + '-s' + sec + '-' + fr + '-recheck').value.trim();
-              if (mno || min || max || ratio || area || recheck) {
-                rows.push({ sec: sec, fr: fr, mno: mno, min: min, max: max, ratio: ratio, area: area, recheck: recheck });
-              }
-            });
-          }
-          return {
-            shift: document.getElementById('wt-b' + b + '-shift').value,
-            time: document.getElementById('wt-b' + b + '-time').value,
-            method: document.getElementById('wt-b' + b + '-method').value,
-            inspector: document.getElementById('wt-b' + b + '-inspector').value.trim(),
-            supervisor: document.getElementById('wt-b' + b + '-supervisor').value.trim(),
-            engineer: document.getElementById('wt-b' + b + '-engineer').value.trim(),
-            rows: rows
-          };
+        const shiftName = document.getElementById('wt-shift-select').value;
+        const shiftTime = document.getElementById('wt-shift-time').value || '10:30';
+        const rows = [];
+        for (let sec = 1; sec <= 10; sec++) {
+          ['F', 'R'].forEach(function (fr) {
+            const mno = document.getElementById('wt-s' + sec + '-' + fr + '-mno').value.trim();
+            const min = document.getElementById('wt-s' + sec + '-' + fr + '-min').value.trim();
+            const max = document.getElementById('wt-s' + sec + '-' + fr + '-max').value.trim();
+            const ratio = document.getElementById('wt-s' + sec + '-' + fr + '-ratio').value.trim();
+            const area = document.getElementById('wt-s' + sec + '-' + fr + '-area').value.trim();
+            const recheck = document.getElementById('wt-s' + sec + '-' + fr + '-recheck').value.trim();
+            if (mno || min || max || ratio || area || recheck) {
+              rows.push({ sec: sec, fr: fr, mno: mno, min: min, max: max, ratio: ratio, area: area, recheck: recheck });
+            }
+          });
         }
 
         reports.unshift({
@@ -1991,20 +2011,25 @@
           docNo: 'HGL-IMS-QAD-L4-29',
           title: 'Wall Thickness Report (DG)',
           date: document.getElementById('wt-date').value || getTodayISO(),
+          shiftName: shiftName,
+          shiftTime: shiftTime,
+          method: document.getElementById('wt-method').value,
           submittedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
           mcNo: document.getElementById('wt-mc-no').value.trim() || 'IS-06',
           productName: document.getElementById('wt-job-name').value.trim() || 'Standard Bottle',
           remarks: document.getElementById('wt-remarks').value.trim(),
+          inspector: document.getElementById('wt-inspector').value.trim(),
+          supervisor: document.getElementById('wt-supervisor').value.trim(),
+          engineer: document.getElementById('wt-engineer').value.trim(),
           specs: {
             minWall: parseFloat(document.getElementById('wt-spec-min').value) || 0,
             maxWall: parseFloat(document.getElementById('wt-spec-max').value) || 0
           },
-          block1: extractBlock(1),
-          block2: extractBlock(2)
+          rows: rows
         });
 
         saveReports();
-        showToast('Wall Thickness Locked & Saved', 'Added to Tests History (read-only).');
+        showToast('Wall Thickness Locked & Saved', shiftName + ' (' + shiftTime + ') added to Tests History.');
         window.switchView('dashboard', true);
       };
 
@@ -2034,12 +2059,12 @@
         img.src = src;
       }
 
-      /* Canvas Photo-Format QAD Sheet Renderer */
+      /* Canvas Photo-Format Single-Shift QAD Sheet Renderer */
       function renderReportPhotoCanvas(report, onReady) {
         const canvas = document.getElementById('qad-photo-canvas');
         const ctx = canvas.getContext('2d');
         const width = 1240;
-        const height = 1600;
+        const height = 1480;
         canvas.width = width;
         canvas.height = height;
 
@@ -2052,58 +2077,56 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(margin, margin, boxW, height - margin * 2);
 
-        const headerH = 150;
+        const headerH = 165;
         ctx.strokeRect(margin, margin, 220, headerH);
-        ctx.strokeRect(margin + 220, margin, boxW - 540, headerH);
-        ctx.strokeRect(margin + boxW - 320, margin, 320, headerH);
+        ctx.strokeRect(margin + 220, margin, boxW - 560, headerH);
+        ctx.strokeRect(margin + boxW - 340, margin, 340, headerH);
 
         function paintRest(logoImg) {
           if (logoImg && logoImg.naturalWidth > 0) {
             const maxW = 196;
-            const maxH = 104;
+            const maxH = 116;
             const ratio = Math.min(maxW / logoImg.naturalWidth, maxH / logoImg.naturalHeight);
             const drawW = logoImg.naturalWidth * ratio;
             const drawH = logoImg.naturalHeight * ratio;
-            const dx = margin + 110 - drawW / 2;
-            const dy = margin + 18 + (maxH - drawH) / 2;
-            ctx.drawImage(logoImg, dx, dy, drawW, drawH);
+            ctx.drawImage(logoImg, margin + 110 - drawW / 2, margin + 24 + (maxH - drawH) / 2, drawW, drawH);
           } else {
             ctx.fillStyle = '#002D72';
             ctx.font = 'bold 16px sans-serif';
-            ctx.fillText('Haldyn Glass Ltd.', margin + 45, margin + 80);
+            ctx.fillText('Haldyn Glass Ltd.', margin + 45, margin + 88);
           }
 
           ctx.textAlign = 'center';
           ctx.fillStyle = '#002D72';
           ctx.font = 'bold 20px sans-serif';
-          ctx.fillText('Haldyn Glass Ltd.', margin + 220 + (boxW - 540) / 2, margin + 44);
+          ctx.fillText('Haldyn Glass Ltd.', margin + 220 + (boxW - 560) / 2, margin + 44);
           ctx.fillStyle = '#0f172a';
           ctx.font = 'bold 14px sans-serif';
-          ctx.fillText('Format — Locked Read-Only', margin + 220 + (boxW - 540) / 2, margin + 78);
+          ctx.fillText('Single-Shift Report (Locked Read-Only)', margin + 220 + (boxW - 560) / 2, margin + 78);
           ctx.font = 'bold 22px sans-serif';
-          ctx.fillText(report.title || report.type, margin + 220 + (boxW - 540) / 2, margin + 122);
+          ctx.fillText(report.title || report.type, margin + 220 + (boxW - 560) / 2, margin + 124);
 
           const meta = [
             ['Doc No.', report.docNo],
             ['Date', report.date],
-            ['M/c No.', report.mcNo],
-            ['Job/Bottle', report.productName],
-            ['Submitted', report.submittedAt]
+            ['Shift', report.shiftName || 'Shift'],
+            ['Time', report.shiftTime || '--:--'],
+            ['M/c & Job', (report.mcNo || '') + ' / ' + (report.productName || '')]
           ];
           ctx.textAlign = 'left';
           meta.forEach(function (m, i) {
-            const y = margin + 26 + i * 26;
+            const y = margin + 30 + i * 28;
             ctx.fillStyle = '#475569';
             ctx.font = '12px monospace';
-            ctx.fillText(m[0] + ':', margin + boxW - 308, y);
+            ctx.fillText(m[0] + ':', margin + boxW - 328, y);
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 12px monospace';
-            ctx.fillText(String(m[1] || ''), margin + boxW - 210, y);
+            ctx.fillText(String(m[1] || '').slice(0, 26), margin + boxW - 224, y);
           });
 
           const tableTop = margin + headerH + 24;
-          const colWidths = [160, 170, 180, 190, 468];
-          const headers = ['Shift / Block', 'Sec / F-R', 'Mould No.', 'Reading', 'Spec / Remark'];
+          const colWidths = [130, 170, 190, 270, 408];
+          const headers = ['Sec / #', 'Mould / F-R', 'Reading', 'Spec', 'Remark / Note'];
           let x = margin;
           ctx.fillStyle = '#e2e8f0';
           ctx.fillRect(margin, tableTop, boxW, 34);
@@ -2116,56 +2139,45 @@
           });
 
           const entries = [];
-          if (report.type === 'RPT') {
-            (report.shifts || []).forEach(function (sh) {
-              (sh.rows || []).forEach(function (r) {
-                entries.push({
-                  shift: sh.name,
-                  loc: 'Sec ' + r.sec,
-                  mould: r.mould || '-',
-                  reading: 'Wt:' + (r.weight || '-') + 'g | RPT:' + (r.rpt || '-'),
-                  status: 'Min ' + (report.specs && report.specs.minRpt || '-')
-                });
+          (report.rows || []).forEach(function (r, idx) {
+            if (report.type === 'RPT') {
+              entries.push({
+                loc: 'Sec ' + r.sec,
+                mould: r.mould || '-',
+                reading: 'Wt:' + (r.weight || '-') + 'g | RPT:' + (r.rpt || '-'),
+                spec: 'Min ' + (report.specs && report.specs.minRpt || '-'),
+                note: r.note || '-'
               });
-            });
-          } else if (report.type === 'VLT') {
-            (report.shifts || []).forEach(function (sh) {
-              (sh.rows || []).forEach(function (r, idx) {
-                entries.push({
-                  shift: sh.name,
-                  loc: 'Row ' + (idx + 1),
-                  mould: r.mould || '-',
-                  reading: (r.vlt || '-') + ' Kgf',
-                  status: r.remark || ('Min ' + (report.specs && report.specs.minVlt || '-'))
-                });
+            } else if (report.type === 'VLT') {
+              entries.push({
+                loc: 'Row ' + (idx + 1),
+                mould: r.mould || '-',
+                reading: (r.vlt || '-') + ' Kgf',
+                spec: 'Min ' + (report.specs && report.specs.minVlt || '-'),
+                note: r.remark || '-'
               });
-            });
-          } else {
-            [report.block1, report.block2].forEach(function (blk) {
-              if (!blk) return;
-              (blk.rows || []).forEach(function (r) {
-                entries.push({
-                  shift: blk.shift,
-                  loc: 'Sec ' + r.sec + ' (' + r.fr + ')',
-                  mould: r.mno || '-',
-                  reading: 'Min:' + (r.min || '-') + ' Max:' + (r.max || '-') + ' R:' + (r.ratio || '-'),
-                  status: r.recheck ? 'Recheck: ' + r.recheck : (r.area || 'OK')
-                });
+            } else {
+              entries.push({
+                loc: 'Sec ' + r.sec,
+                mould: r.fr + ' / M-' + (r.mno || '-'),
+                reading: 'Min:' + (r.min || '-') + ' Max:' + (r.max || '-') + ' R:' + (r.ratio || '-'),
+                spec: (report.specs && report.specs.minWall || '-') + '–' + (report.specs && report.specs.maxWall || '-') + ' mm',
+                note: r.recheck ? 'Recheck: ' + r.recheck : (r.area || '-')
               });
-            });
-          }
+            }
+          });
 
-          const maxRows = Math.min(entries.length, 32);
+          const maxRows = Math.min(entries.length, 30);
           for (let i = 0; i < maxRows; i++) {
             const rowY = tableTop + 34 + i * 32;
             const e = entries[i];
             let cx = margin;
-            const vals = [e.shift, e.loc, e.mould, e.reading, e.status];
+            const vals = [e.loc, e.mould, e.reading, e.spec, e.note];
             vals.forEach(function (v, idx) {
               ctx.strokeRect(cx, rowY, colWidths[idx], 32);
               ctx.fillStyle = '#0f172a';
               ctx.font = '12px monospace';
-              ctx.fillText(String(v).slice(0, 56), cx + 8, rowY + 20);
+              ctx.fillText(String(v).slice(0, 48), cx + 8, rowY + 20);
               cx += colWidths[idx];
             });
           }
@@ -2178,13 +2190,14 @@
           ctx.fillText(
             stats.defects.length > 0
               ? 'CRITICAL DEFECTS (+/-): ' + stats.defects.map(function (d) { return d.location + ' ' + d.deviation; }).join(' | ')
-              : 'STATUS: All readings within specification.',
+              : 'STATUS: All readings for ' + (report.shiftName || 'Shift') + ' (' + (report.shiftTime || '--:--') + ') within spec.',
             margin + 16,
-            footY + 36
+            footY + 38
           );
           ctx.fillStyle = '#334155';
           ctx.font = '12px sans-serif';
-          ctx.fillText('Locked QAD Sheet — Haldyn Glass Ltd.', margin + 16, footY + 96);
+          ctx.fillText('Remarks: ' + (report.remarks || '-'), margin + 16, footY + 72);
+          ctx.fillText('Locked Single-Shift QAD Sheet — Haldyn Glass Ltd.', margin + 16, footY + 106);
 
           let dataUrl = '';
           try {
@@ -2193,7 +2206,7 @@
             dataUrl = '';
           }
           latestShareDataUrl = dataUrl;
-          latestShareFilename = (report.docNo || report.type) + '-' + (report.date || getTodayISO()) + '.png';
+          latestShareFilename = (report.docNo || report.type) + '-' + (report.shiftName || 'Shift') + '-' + (report.date || getTodayISO()) + '.png';
           if (typeof onReady === 'function') onReady(dataUrl);
         }
 
@@ -2201,21 +2214,14 @@
       }
 
       function buildSummaryText(targetReports) {
-        let total = 0, passed = 0, defects = [];
-        targetReports.forEach(function (r) {
-          const st = analyzeReport(r);
-          total += st.totalReadings;
-          passed += st.passedReadings;
-          defects = defects.concat(st.defects);
-        });
-        const passRate = total > 0 ? Math.round((passed / total) * 100) : 100;
         return [
-          'HALDYN GLASS LTD. — QAD PHOTO SHEET SUMMARY',
-          'Date: ' + getTodayISO() + ' | Reports: ' + targetReports.length + ' | Checked: ' + total + ' | Pass: ' + passRate + '%',
-          targetReports.map(function (r) { return '• ' + r.type + ' (' + r.docNo + ') M/c ' + r.mcNo + ' - ' + r.productName; }).join('\n'),
-          defects.length === 0
-            ? 'Critical Defects (+/-): None'
-            : 'Critical Defects (+/-): ' + defects.map(function (d) { return d.location + ' ' + d.deviation; }).join(', ')
+          'HALDYN GLASS LTD. — SINGLE-SHIFT QAD SUMMARY',
+          targetReports.map(function (r) {
+            const st = analyzeReport(r);
+            return '• ' + r.type + ' | ' + (r.shiftName || 'Shift') + ' @ ' + (r.shiftTime || '--:--') +
+              ' | M/c ' + r.mcNo + ' (' + r.productName + ') | Readings: ' + (r.rows || []).length +
+              ' | Defects: ' + st.defects.length;
+          }).join('\n')
         ].join('\n');
       }
 
@@ -2313,7 +2319,8 @@
         const r = reports.find(function (item) { return item.id === id; });
         if (!r) return;
         renderReportPhotoCanvas(r, function (url) {
-          document.getElementById('view-report-title').textContent = r.title + ' (' + r.docNo + ') — Read-Only';
+          document.getElementById('view-report-title').textContent =
+            r.title + ' — ' + (r.shiftName || 'Shift') + ' (' + (r.shiftTime || '--:--') + ')';
           document.getElementById('view-report-photo').src = url || LOGO_SRC;
           document.getElementById('view-modal-share-btn').onclick = function () {
             window.closeViewReportModal();
@@ -2351,6 +2358,14 @@
         buildRptGrid();
         buildVltGrid(16);
         buildWtGrid();
+        document.getElementById('rpt-shift-time').addEventListener('input', function () {
+          document.getElementById('rpt-shift-badge').textContent =
+            document.getElementById('rpt-shift-select').value + ' @ ' + this.value;
+        });
+        document.getElementById('vlt-shift-time').addEventListener('input', function () {
+          document.getElementById('vlt-shift-badge').textContent =
+            document.getElementById('vlt-shift-select').value + ' @ ' + this.value;
+        });
         document.getElementById('rpt-date').value = getTodayISO();
         document.getElementById('vlt-date').value = getTodayISO();
         document.getElementById('wt-date').value = getTodayISO();
