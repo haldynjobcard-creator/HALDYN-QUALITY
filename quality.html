@@ -49,11 +49,9 @@
       flex-direction: column;
     }
 
-    /* Header */
+    /* Header — scrolls normally with the page so mobile view has full vertical room */
     .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      position: static;
       background: var(--navy);
       color: #ffffff;
       border-bottom: 1px solid #1e293b;
@@ -755,6 +753,39 @@
       gap: 18px;
     }
 
+    @media (max-width: 768px) {
+      .header-top {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .brand-logo {
+        height: 42px;
+        min-width: 42px;
+        padding: 4px 8px;
+      }
+      .brand-logo img {
+        height: 32px;
+        max-width: 115px;
+      }
+      .brand-title {
+        font-size: 16px;
+      }
+      .clock-box {
+        padding: 5px 10px;
+      }
+      .selector-inner {
+        padding: 10px 12px;
+      }
+      .radio-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .main-container {
+        padding: 12px;
+        gap: 14px;
+      }
+    }
+
     @media print {
       .no-print {
         display: none !important;
@@ -779,7 +810,7 @@
     <div class="header-top">
       <div class="brand" onclick="switchView('dashboard', false)">
         <div class="brand-logo" aria-label="Haldyn Glass Ltd. Logo">
-          <img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." />
+          <img class="company-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
         </div>
         <div>
           <div class="brand-title-row">
@@ -982,7 +1013,7 @@
         <table class="lab-table">
           <tr>
             <td rowspan="5" colspan="3" style="text-align:center; font-weight:800;">
-              <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" />
+              <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." style="display:block; margin:0 auto 4px; height:36px;" onerror="this.style.outline='2px solid #dc2626';" />
               <span style="font-size:10px; font-weight:600; color:#475569;">Internal Pressure Testing Report</span>
             </td>
             <td colspan="6" style="font-weight:800; text-align:center;">Format — IMS / QAD</td>
@@ -1072,7 +1103,7 @@
           <tr>
             <td colspan="5" style="font-weight:800; font-size:15px; text-align:center;">
               <span style="display:inline-flex; align-items:center; gap:8px; justify-content:center;">
-                <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." />
+                <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
                 <span>— Vertical Load Testing Report (VLT)</span>
               </span>
             </td>
@@ -1126,7 +1157,7 @@
           <tr>
             <td colspan="11" style="font-weight:800; font-size:15px; text-align:center;">
               <span style="display:inline-flex; align-items:center; gap:8px; justify-content:center;">
-                <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." />
+                <img class="company-logo-img form-logo-img" src="ss.jpg" alt="Haldyn Glass Ltd." onerror="this.style.outline='2px solid #dc2626';" />
                 <span>— Wall Thickness Report (DG)</span>
               </span>
             </td>
@@ -1983,8 +2014,12 @@
           return;
         }
         const domImg = document.querySelector('.company-logo-img');
+        const src = (domImg && domImg.getAttribute('src')) || LOGO_SRC;
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        const isExternalHttp = /^https?:\/\//i.test(src) && src.indexOf(window.location.origin) !== 0;
+        if (isExternalHttp) {
+          img.crossOrigin = 'anonymous';
+        }
         img.onload = function () {
           cachedLogoImg = img;
           callback(img);
@@ -1996,7 +2031,7 @@
             callback(null);
           }
         };
-        img.src = (domImg && domImg.getAttribute('src')) || LOGO_SRC;
+        img.src = src;
       }
 
       /* Canvas Photo-Format QAD Sheet Renderer */
