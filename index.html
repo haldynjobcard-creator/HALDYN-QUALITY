@@ -309,7 +309,7 @@
         <div id="tests-history-section" class="card">
           <div class="card-pad toolbar" style="border-bottom: 1px solid #e2e8f0;">
             <div><h3 class="section-title" style="font-size: 16px;">Tests History (Locked Read-Only)</h3><p class="section-sub">Each entry shows its selected shift, time, lines, and Done By.</p></div>
-            <div class="no-print">
+            <div class="btn-row no-print">
               <select id="filter-test-type" onchange="renderDashboard()" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; background: #f8fafc;">
                 <option value="ALL">All Test Types</option>
                 <option value="RPT">Internal Pressure (RPT)</option>
@@ -318,6 +318,13 @@
                 <option value="IMP">Impact Resistance (IMP)</option>
                 <option value="ANN">Annealing Status (ANN)</option>
               </select>
+              <select id="filter-shift" onchange="renderDashboard()" style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; background: #f8fafc;">
+                <option value="ALL">All Shifts</option>
+                <option value="Shift A">Shift A</option>
+                <option value="Shift B">Shift B</option>
+                <option value="Shift C">Shift C</option>
+              </select>
+              <button type="button" class="btn btn-light" onclick="exportJsonBackup()">Backup JSON</button>
             </div>
           </div>
           <div id="submissions-list"></div>
@@ -484,7 +491,7 @@
           <div class="toolbar">
             <button type="button" class="btn btn-light" onclick="switchView('dashboard', false)">Back to Dashboard</button>
             <div class="spec-bar">
-              <label>Set Angle (cm/sec): <input type="number" step="0.5" id="imp-set-angle" value="18.0"></label>
+              <label>Set Angle (cm/sec): <input type="number" step="0.5" id="imp-set-angle" value="18.0" oninput="document.getElementById('imp-angle-display').value=this.value"></label>
               <button type="button" class="btn btn-light" onclick="addImpRows(10)">+ Add 10 Rows</button>
             </div>
             <div class="btn-row">
@@ -678,6 +685,15 @@
         return '';
       }
 
+      function escapeHtml(val) {
+        return String(val == null ? '' : val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       function readSession() {
         try {
           const raw = sessionStorage.getItem(SESSION_KEY);
@@ -792,6 +808,9 @@
 
       function saveReports() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reports)); } catch (e) {}
+        if (typeof window.haldynCloudSave === 'function' && !(window.haldynIsSyncPaused && window.haldynIsSyncPaused())) {
+          window.haldynCloudSave(reports).catch(function () {});
+        }
       }
 
       function escapeXml(val) {
@@ -913,7 +932,33 @@
             '<Style ss:ID="LeftCell"><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/><Alignment ss:Horizontal="Left" ss:Vertical="Center"/></Style>' +
           '</Styles>';
 
-        const sheetsXml = targetReports.slice(0, 30).map(function (r, idx) {
+        const summaryRows = targetReports.map(function (r, idx) {
+          const st = analyzeReport(r);
+          const doneBy = r.doneBy || r.checkedBy || r.inspector || '-';
+          return '<Row ss:Height="20">' +
+            xmlCell(idx + 1, 'SecCell') +
+            xmlCell(r.type, 'DataCell') +
+            xmlCell(r.docNo || '', 'DataCell') +
+            xmlCell(r.date || '', 'DataCell') +
+            xmlCell(r.cycleDate || '', 'DataCell') +
+            xmlCell((r.shiftName || '') + ' @ ' + (r.shiftTime || ''), 'DataCell') +
+            xmlCell(r.mcNo || '', 'LeftCell') +
+            xmlCell(r.productName || '', 'LeftCell') +
+            xmlCell((r.rows || []).length, 'DataCell') +
+            xmlCell(st.defects.length, st.defects.length > 0 ? 'MetaLbl' : 'DataCell') +
+            xmlCell(doneBy, 'LeftCell') +
+          '</Row>';
+        }).join('');
+
+        const summarySheet =
+          '<Worksheet ss:Name="Summary"><Table>' +
+            '<Column ss:Width="45"/><Column ss:Width="75"/><Column ss:Width="150"/><Column ss:Width="95"/><Column ss:Width="95"/><Column ss:Width="120"/><Column ss:Width="130"/><Column ss:Width="140"/><Column ss:Width="75"/><Column ss:Width="75"/><Column ss:Width="130"/>' +
+            '<Row ss:Height="28">' + xmlCell('Haldyn Glass Ltd. — QAD Cycle Summary (' + escapeXml(targetCycle) + ')', 'NavyHdr', 10) + '</Row>' +
+            '<Row ss:Height="24">' + ['#', 'Type', 'Doc No.', 'Date', 'Cycle', 'Shift/Time', 'M/c / Lines', 'Product', 'Rows', 'Alerts', 'Done By'].map(function (h) { return xmlCell(h, 'TblHdr'); }).join('') + '</Row>' +
+            summaryRows +
+          '</Table></Worksheet>';
+
+        const sheetsXml = summarySheet + targetReports.slice(0, 30).map(function (r, idx) {
           const sheetName = ((idx + 1) + '-' + r.type + '-' + (r.shiftName || 'S')).replace(/[\\/?*[\]:]/g, '').slice(0, 31);
           const body = r.type === 'RPT' ? buildExactRptSheet(r)
             : (r.type === 'VLT' ? buildExactVltSheet(r)
@@ -934,14 +979,14 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
 
         document.getElementById('export-status-text').textContent = 'Last generated: ' + filename + ' (' + targetReports.length + ' sheets).';
-        showToast('genrated day excel sheet', filename + ' (' + targetReports.length + ' test sheets, cycle ' + targetCycle + ')');
+        showToast('Generated day Excel sheet', filename + ' (' + targetReports.length + ' test sheets, cycle ' + targetCycle + ')');
       };
 
       function autoGenerateCycleExcel(cycleDate) {
         try {
           window.generateExcelWorkbook({ mode: 'cycle', cycleDate: cycleDate, silentToast: false });
         } catch (e) {
-          showToast('genrated day excel sheet', 'Cycle ' + cycleDate + ' updated (check browser download permission).');
+          showToast('Generated day Excel sheet', 'Cycle ' + cycleDate + ' updated (check browser download permission).');
         }
       }
 
@@ -1066,8 +1111,25 @@
 
       function getFilteredReports() {
         const filter = document.getElementById('filter-test-type').value;
-        return reports.filter(function (r) { return filter === 'ALL' || r.type === filter; });
+        const shiftEl = document.getElementById('filter-shift');
+        const shift = shiftEl ? shiftEl.value : 'ALL';
+        return reports.filter(function (r) {
+          const typeOk = filter === 'ALL' || r.type === filter;
+          const shiftOk = shift === 'ALL' || (r.shiftName || '') === shift;
+          return typeOk && shiftOk;
+        });
       }
+
+      window.exportJsonBackup = function () {
+        if (!reports.length) { showToast('No Data', 'No reports to back up.'); return; }
+        const blob = new Blob([JSON.stringify(reports, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const filename = 'Haldyn-QAD-Backup-' + getTodayISO() + '.json';
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showToast('Backup Saved', filename + ' (' + reports.length + ' reports).');
+      };
 
       function renderDashboard() {
         const filtered = getFilteredReports();
@@ -1099,7 +1161,7 @@
           ? '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">No critical defects recorded.</td></tr>'
           : allDefects.map(function (d) {
               const isLow = d.polarity === '-';
-              return '<tr><td><strong>' + d.type + '</strong></td><td><strong>' + d.mcNo + '</strong><br><span style="color:#64748b; font-size:11px;">' + d.product + '</span></td><td>' + d.shift + '</td><td style="font-family:var(--font-mono); font-weight:700;">' + d.location + '</td><td>' + d.parameter + '</td><td style="font-family:var(--font-mono);">' + d.measured + ' / ' + d.spec + '</td><td style="font-family:var(--font-mono); font-weight:800;">' + d.deviation + '</td><td><span class="pill ' + (isLow ? 'pill-low' : 'pill-high') + '">' + d.severity + '</span></td></tr>';
+              return '<tr><td><strong>' + escapeHtml(d.type) + '</strong></td><td><strong>' + escapeHtml(d.mcNo) + '</strong><br><span style="color:#64748b; font-size:11px;">' + escapeHtml(d.product) + '</span></td><td>' + escapeHtml(d.shift) + '</td><td style="font-family:var(--font-mono); font-weight:700;">' + escapeHtml(d.location) + '</td><td>' + escapeHtml(d.parameter) + '</td><td style="font-family:var(--font-mono);">' + escapeHtml(d.measured) + ' / ' + escapeHtml(d.spec) + '</td><td style="font-family:var(--font-mono); font-weight:800;">' + escapeHtml(d.deviation) + '</td><td><span class="pill ' + (isLow ? 'pill-low' : 'pill-high') + '">' + escapeHtml(d.severity) + '</span></td></tr>';
             }).join('');
 
         document.getElementById('submissions-list').innerHTML = filtered.length === 0
@@ -1108,9 +1170,9 @@
               const st = analyzeReport(r);
               const badge = st.defects.length > 0 ? '<span class="pill pill-low">' + st.defects.length + ' Alert</span>' : '<span class="pill pill-ok">OK</span>';
               const doneBy = r.doneBy || r.checkedBy || r.inspector || '-';
-              const cycleTag = '<span class="pill">Cycle ' + (r.cycleDate || r.date) + '</span>';
+              const cycleTag = '<span class="pill">Cycle ' + escapeHtml(r.cycleDate || r.date) + '</span>';
               const annLine = r.type === 'ANN' && Array.isArray(r.rows) ? ' | ' + r.rows.map(function (row) { return row.line + ' [' + row.L + '/' + row.M + '/' + row.R + ']'; }).join(', ') : '';
-              return '<div class="history-item"><div><div class="history-meta"><span class="pill">' + r.type + '</span><span class="pill pill-ok">' + (r.shiftName || 'Shift') + ' • ' + (r.shiftTime || '--:--') + '</span>' + cycleTag + '<span style="color:#64748b;">' + r.date + '</span>' + badge + '</div><div class="history-title">' + (r.mcNo || '') + ' — Done By: ' + doneBy + '</div><div class="history-sub">Readings: <strong>' + (r.rows || []).length + '</strong>' + annLine + '</div></div><div class="btn-row no-print"><button type="button" class="btn btn-primary" onclick="viewLockedReport(\'' + r.id + '\')">View</button><button type="button" class="btn btn-emerald" onclick="shareSingleReport(\'' + r.id + '\')">Share Photo</button><button type="button" class="btn btn-dark" onclick="printLockedReport(\'' + r.id + '\')">Print Sheet</button></div></div>';
+              return '<div class="history-item"><div><div class="history-meta"><span class="pill">' + escapeHtml(r.type) + '</span><span class="pill pill-ok">' + escapeHtml(r.shiftName || 'Shift') + ' • ' + escapeHtml(r.shiftTime || '--:--') + '</span>' + cycleTag + '<span style="color:#64748b;">' + escapeHtml(r.date) + '</span>' + badge + '</div><div class="history-title">' + escapeHtml(r.mcNo || '') + ' — Done By: ' + escapeHtml(doneBy) + '</div><div class="history-sub">Readings: <strong>' + (r.rows || []).length + '</strong>' + escapeHtml(annLine) + '</div></div><div class="btn-row no-print"><button type="button" class="btn btn-primary" onclick="viewLockedReport(\'' + escapeHtml(r.id) + '\')">View</button><button type="button" class="btn btn-emerald" onclick="shareSingleReport(\'' + escapeHtml(r.id) + '\')">Share Photo</button><button type="button" class="btn btn-dark" onclick="printLockedReport(\'' + escapeHtml(r.id) + '\')">Print Sheet</button></div></div>';
             }).join('');
       }
 
@@ -1209,6 +1271,7 @@
           document.getElementById(id).value = '';
         });
         document.getElementById('imp-set-angle').value = '18.0';
+        document.getElementById('imp-angle-display').value = '18.0';
         document.getElementById('imp-date').value = getTodayISO();
         document.getElementById('imp-shift-select').value = 'Shift A';
         document.getElementById('imp-shift-time').value = '11:00';
@@ -1442,96 +1505,107 @@
         });
         renderDashboard();
         applySessionState();
+        if (typeof window.haldynCloudLoad === 'function') {
+          window.haldynCloudLoad(function (cloudReports) {
+            if (!Array.isArray(cloudReports)) return;
+            reports = cloudReports.map(function (r) {
+              if (!r.cycleDate) r.cycleDate = getCycleDateFromDateTime(r.date, r.shiftTime, r.createdAt);
+              return r;
+            });
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reports)); } catch (e) {}
+            renderDashboard();
+          });
+        }
       });
     })();
   </script>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-  (function () {
-    const firebaseConfig = {
-      apiKey: "AIzaSyAGIpSZUn0_w8sT3TRONCU3-ee-Tcs0lkU",
-      authDomain: "haldyn-quality.firebaseapp.com",
-      databaseURL: "https://haldyn-quality-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "haldyn-quality",
-      storageBucket: "haldyn-quality.firebasestorage.app",
-      messagingSenderId: "1061504329080",
-      appId: "1:1061504329080:web:31d39b87706ec82518148d",
-      measurementId: "G-96DDPPLJEW"
-    };
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    (function () {
+      const firebaseConfig = {
+        apiKey: "AIzaSyAGIpSZUn0_w8sT3TRONCU3-ee-Tcs0lkU",
+        authDomain: "haldyn-quality.firebaseapp.com",
+        databaseURL: "https://haldyn-quality-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "haldyn-quality",
+        storageBucket: "haldyn-quality.firebasestorage.app",
+        messagingSenderId: "1061504329080",
+        appId: "1:1061504329080:web:31d39b87706ec82518148d",
+        measurementId: "G-96DDPPLJEW"
+      };
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-
-    const db = firebase.database();
-    const stateRef = db.ref("haldynQuality/state");
-    const LOCAL_KEY = "haldyn_quality_sync_snapshot";
-    const CLIENT_ID =
-      (crypto && crypto.randomUUID && crypto.randomUUID()) ||
-      `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-    let applyingRemote = false;
-    let lastAppliedUpdatedAt = 0;
-
-    window.haldynReadSnapshot = function () {
-      try {
-        const raw = localStorage.getItem(LOCAL_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
       }
-    };
 
-    window.haldynCloudSave = function (payload) {
-      const updatedAt = Date.now();
-      try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(payload));
-      } catch (_) {}
+      const db = firebase.database();
+      const stateRef = db.ref("haldynQuality/state");
+      const LOCAL_KEY = "haldyn_quality_sync_snapshot";
+      const CLIENT_ID =
+        (crypto && crypto.randomUUID && crypto.randomUUID()) ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-      return stateRef
-        .set({
-          updatedAt,
-          clientId: CLIENT_ID,
-          data: payload
-        })
-        .catch((err) => {
-          console.error("Haldyn cloud save failed:", err);
-          throw err;
-        });
-    };
+      let applyingRemote = false;
+      let lastAppliedUpdatedAt = 0;
 
-    window.haldynCloudLoad = function (onUpdate) {
-      const handler = (snap) => {
-        const val = snap.val();
-        if (!val || typeof val.data === "undefined") return;
-
-        // Ignore our own echo if we already applied a newer or equal timestamp
-        if (val.clientId === CLIENT_ID && val.updatedAt <= lastAppliedUpdatedAt) {
-          return;
-        }
-
-        lastAppliedUpdatedAt = val.updatedAt || Date.now();
+      window.haldynReadSnapshot = function () {
         try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(val.data));
-        } catch (_) {}
-
-        applyingRemote = true;
-        try {
-          onUpdate(val.data, val);
-        } finally {
-          applyingRemote = false;
+          const raw = localStorage.getItem(LOCAL_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
         }
       };
 
-      stateRef.on("value", handler);
-      return () => stateRef.off("value", handler);
-    };
+      window.haldynCloudSave = function (payload) {
+        const updatedAt = Date.now();
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(payload));
+        } catch (_) {}
 
-    window.haldynIsSyncPaused = function () {
-      return applyingRemote;
-    };
-  })();
-</script>
+        return stateRef
+          .set({
+            updatedAt,
+            clientId: CLIENT_ID,
+            data: payload
+          })
+          .catch((err) => {
+            console.error("Haldyn cloud save failed:", err);
+            throw err;
+          });
+      };
+
+      window.haldynCloudLoad = function (onUpdate) {
+        const handler = (snap) => {
+          const val = snap.val();
+          if (!val || typeof val.data === "undefined") return;
+
+          if (val.clientId === CLIENT_ID && val.updatedAt <= lastAppliedUpdatedAt) {
+            return;
+          }
+
+          lastAppliedUpdatedAt = val.updatedAt || Date.now();
+          try {
+            localStorage.setItem(LOCAL_KEY, JSON.stringify(val.data));
+          } catch (_) {}
+
+          applyingRemote = true;
+          try {
+            onUpdate(val.data, val);
+          } finally {
+            applyingRemote = false;
+          }
+        };
+
+        stateRef.on("value", handler);
+        return () => stateRef.off("value", handler);
+      };
+
+      window.haldynIsSyncPaused = function () {
+        return applyingRemote;
+      };
+    })();
+  </script>
 </body>
 </html>
