@@ -381,7 +381,7 @@
               <td colspan="2"><strong>Bottle Name:</strong> <input type="text" id="rpt-bottle-name" class="lab-input lab-input-left"></td>
               <td colspan="2"><strong>Shift / Time:</strong> <span id="rpt-shift-badge" style="font-family:var(--font-mono); font-weight:800;">Shift A @ 08:00</span></td>
             </tr>
-            <tr><th>Sec #</th><th>Mould</th><th>Wt (g)</th><th>RPT</th><th colspan="2">Reading Note</th></tr>
+            <tr><th>Sec #</th><th>Mould No.</th><th>Wt (g)</th><th>RPT</th><th colspan="2">Reading Note</th></tr>
             <tbody id="rpt-grid-body"></tbody>
             <tr><td><strong>Remarks</strong></td><td colspan="5"><input type="text" id="rpt-remarks" class="lab-input lab-input-left"></td></tr>
             <tr><td><strong>Done By</strong></td><td colspan="2"><input type="text" id="rpt-checked" class="lab-input lab-input-left"></td><td><strong>Verified By</strong></td><td colspan="2"><input type="text" id="rpt-verified" class="lab-input lab-input-left"></td></tr>
@@ -671,6 +671,17 @@
       let lastOpenTime = 0;
       let cachedLogoImg = null;
 
+      window.sanitizeMouldNumber = function (el) {
+        if (!el) return '';
+        const digitsOnly = String(el.value || '').replace(/\D+/g, '');
+        if (el.value !== digitsOnly) el.value = digitsOnly;
+        return digitsOnly;
+      };
+
+      function normalizeMouldDigits(val) {
+        return String(val == null ? '' : val).replace(/\D+/g, '');
+      }
+
       function normalizeImpactValue(val) {
         const cleaned = String(val || '').trim().toUpperCase();
         if (cleaned === 'OK' || cleaned === 'PASS' || cleaned === 'P') return 'OK';
@@ -812,10 +823,11 @@
         let xml = '<Column ss:Width="65"/><Column ss:Width="95"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="170"/><Column ss:Width="120"/>';
         xml += '<Row ss:Height="28">' + xmlCell('Haldyn Glass Ltd.', 'NavyHdr', 1) + xmlCell('Internal Pressure Testing Report (RPT)', 'TitleHdr', 1) + xmlCell('Doc No.', 'MetaLbl') + xmlCell(r.docNo || 'HGL-IMS-QAD-L4-18', 'MetaVal') + '</Row>';
         xml += '<Row ss:Height="22">' + xmlCell('M/c: ' + (r.mcNo || ''), 'SubHdr', 1) + xmlCell('Date: ' + (r.date || '') + ' (Cycle ' + (r.cycleDate || '') + ')', 'SubHdr', 1) + xmlCell('Shift / Time', 'MetaLbl') + xmlCell((r.shiftName || '') + ' @ ' + (r.shiftTime || ''), 'MetaVal') + '</Row>';
-        xml += '<Row ss:Height="24">' + ['Sec #', 'Mould', 'Wt (g)', 'RPT', 'Reading Note', 'Done By'].map(function (h) { return xmlCell(h, 'TblHdr'); }).join('') + '</Row>';
+        xml += '<Row ss:Height="24">' + ['Sec #', 'Mould No.', 'Wt (g)', 'RPT', 'Reading Note', 'Done By'].map(function (h) { return xmlCell(h, 'TblHdr'); }).join('') + '</Row>';
         for (let sec = 1; sec <= 12; sec++) {
           const row = map[sec] || {};
-          xml += '<Row ss:Height="20">' + xmlCell(sec, 'SecCell') + xmlCell(row.mould || '', 'DataCell') + xmlCell(row.weight || '', 'DataCell') + xmlCell(row.rpt || '', 'DataCell') + xmlCell(row.note || '', 'LeftCell') + xmlCell(sec === 1 ? (r.checkedBy || '') : '', 'LeftCell') + '</Row>';
+          const mVal = row.mould ? Number(normalizeMouldDigits(row.mould)) : '';
+          xml += '<Row ss:Height="20">' + xmlCell(sec, 'SecCell') + xmlCell(mVal, 'DataCell') + xmlCell(row.weight || '', 'DataCell') + xmlCell(row.rpt || '', 'DataCell') + xmlCell(row.note || '', 'LeftCell') + xmlCell(sec === 1 ? (r.checkedBy || '') : '', 'LeftCell') + '</Row>';
         }
         return xml;
       }
@@ -829,7 +841,8 @@
         xml += '<Row ss:Height="24">' + ['#', 'Mould No.', 'VLT (Kgf)', 'Remark'].map(function (h) { return xmlCell(h, 'TblHdr'); }).join('') + '</Row>';
         for (let i = 0; i < totalRows; i++) {
           const row = rows[i] || {};
-          xml += '<Row ss:Height="20">' + xmlCell(i + 1, 'SecCell') + xmlCell(row.mould || '', 'DataCell') + xmlCell(row.vlt || '', 'DataCell') + xmlCell(row.remark || '', 'LeftCell') + '</Row>';
+          const mVal = row.mould ? Number(normalizeMouldDigits(row.mould)) : '';
+          xml += '<Row ss:Height="20">' + xmlCell(i + 1, 'SecCell') + xmlCell(mVal, 'DataCell') + xmlCell(row.vlt || '', 'DataCell') + xmlCell(row.remark || '', 'LeftCell') + '</Row>';
         }
         xml += '<Row ss:Height="22">' + xmlCell('Done By', 'MetaLbl') + xmlCell(r.checkedBy || '', 'LeftCell', 2) + '</Row>';
         return xml;
@@ -844,7 +857,8 @@
         for (let sec = 1; sec <= 10; sec++) {
           ['F', 'R'].forEach(function (fr) {
             const row = map[sec + '-' + fr] || {};
-            xml += '<Row ss:Height="20">' + xmlCell(sec, 'SecCell') + xmlCell(fr, 'SecCell') + xmlCell(row.mno || '', 'DataCell') + xmlCell(row.min || '', 'DataCell') + xmlCell(row.max || '', 'DataCell') + xmlCell(row.ratio || '', 'DataCell') + xmlCell(row.area || '', 'LeftCell') + xmlCell(row.recheck || '', 'DataCell') + '</Row>';
+            const mVal = row.mno ? Number(normalizeMouldDigits(row.mno)) : '';
+            xml += '<Row ss:Height="20">' + xmlCell(sec, 'SecCell') + xmlCell(fr, 'SecCell') + xmlCell(mVal, 'DataCell') + xmlCell(row.min || '', 'DataCell') + xmlCell(row.max || '', 'DataCell') + xmlCell(row.ratio || '', 'DataCell') + xmlCell(row.area || '', 'LeftCell') + xmlCell(row.recheck || '', 'DataCell') + '</Row>';
           });
         }
         xml += '<Row ss:Height="22">' + xmlCell('Done By', 'MetaLbl') + xmlCell(r.inspector || '', 'LeftCell', 6) + '</Row>';
@@ -860,8 +874,9 @@
         (r.rows || []).forEach(function (row) {
           const sh = row.shoulder || [];
           const bt = row.bottom || [];
+          const mVal = row.mno ? Number(normalizeMouldDigits(row.mno)) : '';
           xml += '<Row ss:Height="20">' +
-            xmlCell(row.mno || '', 'SecCell') +
+            xmlCell(mVal, 'SecCell') +
             xmlCell(normalizeImpactValue(sh[0]), 'DataCell') + xmlCell(normalizeImpactValue(sh[1]), 'DataCell') + xmlCell(normalizeImpactValue(sh[2]), 'DataCell') + xmlCell(normalizeImpactValue(sh[3]), 'DataCell') +
             xmlCell(normalizeImpactValue(bt[0]), 'DataCell') + xmlCell(normalizeImpactValue(bt[1]), 'DataCell') + xmlCell(normalizeImpactValue(bt[2]), 'DataCell') + xmlCell(normalizeImpactValue(bt[3]), 'DataCell') +
           '</Row>';
@@ -1115,335 +1130,4 @@
       }
 
       function buildRptGrid() {
-        let html = '';
-        for (let sec = 1; sec <= 12; sec++) html += '<tr><td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td><td><input type="text" id="rpt-r' + sec + '-mould" class="lab-input"></td><td><input type="number" step="0.1" id="rpt-r' + sec + '-wt" class="lab-input" oninput="validateRptForm()"></td><td><input type="number" step="0.1" id="rpt-r' + sec + '-val" class="lab-input" oninput="validateRptForm()"></td><td colspan="2"><input type="text" id="rpt-r' + sec + '-note" class="lab-input lab-input-left"></td></tr>';
-        document.getElementById('rpt-grid-body').innerHTML = html;
-      }
-      window.validateRptForm = function () {};
-      window.clearRptForm = function () { ['rpt-mc-no', 'rpt-bottle-name', 'rpt-remarks', 'rpt-checked', 'rpt-verified'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('rpt-date').value = getTodayISO(); document.getElementById('rpt-shift-select').value = 'Shift A'; document.getElementById('rpt-shift-time').value = '08:00'; window.updateRptBadge(); buildRptGrid(); };
-      window.submitRptForm = function () {
-        const rows = [];
-        for (let sec = 1; sec <= 12; sec++) { const mould = document.getElementById('rpt-r' + sec + '-mould').value.trim(), weight = document.getElementById('rpt-r' + sec + '-wt').value.trim(), rpt = document.getElementById('rpt-r' + sec + '-val').value.trim(), note = document.getElementById('rpt-r' + sec + '-note').value.trim(); if (mould || weight || rpt || note) rows.push({ sec: sec, mould: mould, weight: weight, rpt: rpt, note: note }); }
-        const dateVal = document.getElementById('rpt-date').value || getTodayISO();
-        const timeVal = document.getElementById('rpt-shift-time').value || '08:00';
-        const nowTs = Date.now();
-        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
-        reports.unshift({ id: 'rpt-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'RPT', docNo: 'HGL-IMS-QAD-L4-18', title: 'Internal Pressure Testing Report', date: dateVal, shiftName: document.getElementById('rpt-shift-select').value, shiftTime: timeVal, mcNo: document.getElementById('rpt-mc-no').value.trim() || 'IS-01', productName: document.getElementById('rpt-bottle-name').value.trim() || 'Standard Bottle', checkedBy: document.getElementById('rpt-checked').value.trim(), verifiedBy: document.getElementById('rpt-verified').value.trim(), specs: { minRpt: parseFloat(document.getElementById('rpt-spec-min').value) || 0, targetWt: parseFloat(document.getElementById('rpt-spec-weight').value) || 0, wtTol: parseFloat(document.getElementById('rpt-spec-wt-tol').value) || 0 }, rows: rows });
-        saveReports();
-        autoGenerateCycleExcel(cycleDate);
-        window.switchView('dashboard', true);
-      };
-
-      function buildVltGrid(count) { vltRowCount = count; let html = ''; for (let r = 1; r <= count; r++) html += '<tr><td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + r + '</td><td><input type="text" id="vlt-r' + r + '-mould" class="lab-input"></td><td><input type="number" step="1" id="vlt-r' + r + '-val" class="lab-input" oninput="validateVltForm()"></td><td><input type="text" id="vlt-r' + r + '-rem" class="lab-input lab-input-left"></td></tr>'; document.getElementById('vlt-grid-body').innerHTML = html; }
-      window.addVltRows = function (extra) { buildVltGrid(vltRowCount + extra); };
-      window.validateVltForm = function () {};
-      window.clearVltForm = function () { ['vlt-mc-no', 'vlt-bottle-name', 'vlt-checked'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('vlt-date').value = getTodayISO(); document.getElementById('vlt-shift-select').value = 'Shift A'; document.getElementById('vlt-shift-time').value = '09:00'; window.updateVltBadge(); buildVltGrid(16); };
-      window.submitVltForm = function () {
-        const rows = [];
-        for (let r = 1; r <= vltRowCount; r++) { const mould = document.getElementById('vlt-r' + r + '-mould').value.trim(), vlt = document.getElementById('vlt-r' + r + '-val').value.trim(), remark = document.getElementById('vlt-r' + r + '-rem').value.trim(); if (mould || vlt || remark) rows.push({ mould: mould, vlt: vlt, remark: remark }); }
-        const dateVal = document.getElementById('vlt-date').value || getTodayISO();
-        const timeVal = document.getElementById('vlt-shift-time').value || '09:00';
-        const nowTs = Date.now();
-        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
-        reports.unshift({ id: 'vlt-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'VLT', docNo: 'HGL-IMS-QAD-L4-68', title: 'Vertical Load Testing Report', date: dateVal, shiftName: document.getElementById('vlt-shift-select').value, shiftTime: timeVal, mcNo: document.getElementById('vlt-mc-no').value.trim() || 'IS-02', productName: document.getElementById('vlt-bottle-name').value.trim() || 'Standard Bottle', checkedBy: document.getElementById('vlt-checked').value.trim(), specs: { minVlt: parseFloat(document.getElementById('vlt-spec-min').value) || 0 }, rows: rows });
-        saveReports();
-        autoGenerateCycleExcel(cycleDate);
-        window.switchView('dashboard', true);
-      };
-
-      function buildWtGrid() { let html = ''; for (let sec = 1; sec <= 10; sec++) ['F', 'R'].forEach(function (fr, idx) { html += '<tr>' + (idx === 0 ? '<td rowspan="2" style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + sec + '</td>' : '') + '<td style="text-align:center; font-weight:700; background:#f8fafc;">' + fr + '</td><td><input type="text" id="wt-s' + sec + '-' + fr + '-mno" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-min" class="lab-input"></td><td><input type="number" step="0.01" id="wt-s' + sec + '-' + fr + '-max" class="lab-input"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-ratio" class="lab-input"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-area" class="lab-input lab-input-left"></td><td><input type="text" id="wt-s' + sec + '-' + fr + '-recheck" class="lab-input"></td></tr>'; }); document.getElementById('wt-grid-body').innerHTML = html; }
-      window.validateWtForm = function () {};
-      window.clearWtForm = function () { ['wt-mc-no', 'wt-job-name', 'wt-remarks', 'wt-inspector', 'wt-supervisor', 'wt-engineer'].forEach(function (id) { document.getElementById(id).value = ''; }); document.getElementById('wt-date').value = getTodayISO(); document.getElementById('wt-shift-select').value = 'Shift A'; document.getElementById('wt-shift-time').value = '10:30'; buildWtGrid(); };
-      window.submitWtForm = function () {
-        const rows = [];
-        for (let sec = 1; sec <= 10; sec++) ['F', 'R'].forEach(function (fr) { const mno = document.getElementById('wt-s' + sec + '-' + fr + '-mno').value.trim(), min = document.getElementById('wt-s' + sec + '-' + fr + '-min').value.trim(), max = document.getElementById('wt-s' + sec + '-' + fr + '-max').value.trim(), ratio = document.getElementById('wt-s' + sec + '-' + fr + '-ratio').value.trim(), area = document.getElementById('wt-s' + sec + '-' + fr + '-area').value.trim(), recheck = document.getElementById('wt-s' + sec + '-' + fr + '-recheck').value.trim(); if (mno || min || max || ratio || area || recheck) rows.push({ sec: sec, fr: fr, mno: mno, min: min, max: max, ratio: ratio, area: area, recheck: recheck }); });
-        const dateVal = document.getElementById('wt-date').value || getTodayISO();
-        const timeVal = document.getElementById('wt-shift-time').value || '10:30';
-        const nowTs = Date.now();
-        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
-        reports.unshift({ id: 'wt-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'WT', docNo: 'HGL-IMS-QAD-L4-29', title: 'Wall Thickness Report (DG)', date: dateVal, shiftName: document.getElementById('wt-shift-select').value, shiftTime: timeVal, mcNo: document.getElementById('wt-mc-no').value.trim() || 'IS-06', productName: document.getElementById('wt-job-name').value.trim() || 'Standard Bottle', inspector: document.getElementById('wt-inspector').value.trim(), specs: { minWall: parseFloat(document.getElementById('wt-spec-min').value) || 0, maxWall: parseFloat(document.getElementById('wt-spec-max').value) || 0 }, rows: rows });
-        saveReports();
-        autoGenerateCycleExcel(cycleDate);
-        window.switchView('dashboard', true);
-      };
-
-      function makeImpactSelect(id) {
-        return '<select id="' + id + '" class="lab-select imp-select" onchange="syncImpactSelectStyle(this)">' +
-          IMPACT_OPTIONS.map(function (opt) {
-            const label = opt === '' ? '—' : opt;
-            return '<option value="' + opt + '">' + label + '</option>';
-          }).join('') +
-        '</select>';
-      }
-
-      window.syncImpactSelectStyle = function (selectEl) {
-        if (!selectEl) return;
-        const val = selectEl.value;
-        selectEl.classList.toggle('is-ok', val === 'OK');
-        selectEl.classList.toggle('is-broken', val === 'BROKEN');
-      };
-
-      function buildImpGrid(count) {
-        impRowCount = count;
-        let html = '';
-        for (let r = 1; r <= count; r++) {
-          html += '<tr>' +
-            '<td style="background:#f8fafc;"><input type="text" id="imp-r' + r + '-mno" class="lab-input" placeholder="' + r + '"></td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-s1') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-s2') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-s3') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-s4') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-b1') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-b2') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-b3') + '</td>' +
-            '<td>' + makeImpactSelect('imp-r' + r + '-b4') + '</td>' +
-          '</tr>';
-        }
-        document.getElementById('imp-grid-body').innerHTML = html;
-      }
-
-      window.addImpRows = function (extra) { buildImpGrid(impRowCount + extra); };
-
-      window.clearImpForm = function () {
-        ['imp-bottle-desc', 'imp-mc-no', 'imp-angle-display', 'imp-remarks', 'imp-checked-by', 'imp-approved-by'].forEach(function (id) {
-          document.getElementById(id).value = '';
-        });
-        document.getElementById('imp-set-angle').value = '18.0';
-        document.getElementById('imp-date').value = getTodayISO();
-        document.getElementById('imp-shift-select').value = 'Shift A';
-        document.getElementById('imp-shift-time').value = '11:00';
-        window.updateImpBadge();
-        buildImpGrid(20);
-      };
-
-      window.submitImpForm = function () {
-        const rows = [];
-        for (let r = 1; r <= impRowCount; r++) {
-          const mno = document.getElementById('imp-r' + r + '-mno').value.trim();
-          const shoulder = [
-            document.getElementById('imp-r' + r + '-s1').value,
-            document.getElementById('imp-r' + r + '-s2').value,
-            document.getElementById('imp-r' + r + '-s3').value,
-            document.getElementById('imp-r' + r + '-s4').value
-          ];
-          const bottom = [
-            document.getElementById('imp-r' + r + '-b1').value,
-            document.getElementById('imp-r' + r + '-b2').value,
-            document.getElementById('imp-r' + r + '-b3').value,
-            document.getElementById('imp-r' + r + '-b4').value
-          ];
-          if (mno || shoulder.some(Boolean) || bottom.some(Boolean)) {
-            rows.push({ mno: mno, shoulder: shoulder, bottom: bottom });
-          }
-        }
-        const dateVal = document.getElementById('imp-date').value || getTodayISO();
-        const timeVal = document.getElementById('imp-shift-time').value || '11:00';
-        const nowTs = Date.now();
-        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
-        const setAngle = document.getElementById('imp-angle-display').value.trim() || document.getElementById('imp-set-angle').value.trim() || '18.0';
-        reports.unshift({
-          id: 'imp-' + nowTs,
-          createdAt: nowTs,
-          cycleDate: cycleDate,
-          type: 'IMP',
-          docNo: 'HGL-IMS-QAD-L4-39',
-          title: 'Impact Resistance Test Report',
-          date: dateVal,
-          shiftName: document.getElementById('imp-shift-select').value,
-          shiftTime: timeVal,
-          mcNo: document.getElementById('imp-mc-no').value.trim() || 'IS-04',
-          productName: document.getElementById('imp-bottle-desc').value.trim() || 'Standard Bottle',
-          setAngle: setAngle,
-          remarks: document.getElementById('imp-remarks').value.trim(),
-          checkedBy: document.getElementById('imp-checked-by').value.trim(),
-          approvedBy: document.getElementById('imp-approved-by').value.trim(),
-          rows: rows
-        });
-        saveReports();
-        autoGenerateCycleExcel(cycleDate);
-        window.switchView('dashboard', true);
-      };
-
-      function renderAnnLineChips() {
-        document.getElementById('ann-line-chips').innerHTML = ALL_LINES.map(function (line) {
-          const checked = selectedAnnLines.indexOf(line) !== -1;
-          return '<label class="line-chip"><input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleAnnLine(\'' + line + '\', this.checked)">' + line + '</label>';
-        }).join('');
-        document.getElementById('ann-selected-lines-text').textContent = selectedAnnLines.length ? selectedAnnLines.join(', ') : 'None';
-      }
-
-      function makeCodeSelect(line, col) {
-        const current = (annValues[line] && annValues[line][col]) || 'D1';
-        return '<select class="lab-select" onchange="setAnnCode(\'' + line + '\', \'' + col + '\', this.value)">' +
-          CODES.map(function (c) { return '<option value="' + c + '"' + (current === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
-        '</select>';
-      }
-
-      function renderAnnGrid() {
-        document.getElementById('ann-grid-body').innerHTML = selectedAnnLines.length
-          ? selectedAnnLines.map(function (line) {
-              return '<tr><td style="text-align:center; font-family:var(--font-mono); font-weight:700; background:#f8fafc;">' + line + '</td><td>' + makeCodeSelect(line, 'L') + '</td><td>' + makeCodeSelect(line, 'M') + '</td><td>' + makeCodeSelect(line, 'R') + '</td></tr>';
-            }).join('')
-          : '<tr><td colspan="4" style="text-align:center; padding:18px; color:#64748b;">Select at least one line above.</td></tr>';
-      }
-
-      window.toggleAnnLine = function (line, checked) {
-        if (checked && selectedAnnLines.indexOf(line) === -1) selectedAnnLines.push(line);
-        if (!checked) selectedAnnLines = selectedAnnLines.filter(function (l) { return l !== line; });
-        selectedAnnLines.sort(function (a, b) { return ALL_LINES.indexOf(a) - ALL_LINES.indexOf(b); });
-        renderAnnLineChips(); renderAnnGrid();
-      };
-
-      window.selectAllAnnLines = function (all) {
-        selectedAnnLines = all ? ALL_LINES.slice() : [];
-        renderAnnLineChips(); renderAnnGrid();
-      };
-
-      window.setAnnCode = function (line, col, value) {
-        if (!annValues[line]) annValues[line] = { L: 'D1', M: 'D1', R: 'D1' };
-        annValues[line][col] = value;
-      };
-
-      window.clearAnnForm = function () {
-        selectedAnnLines = DEFAULT_SELECTED_LINES.slice();
-        annValues = {};
-        ALL_LINES.forEach(function (l) { annValues[l] = { L: 'D1', M: 'D1', R: 'D1' }; });
-        document.getElementById('ann-done-by').value = '';
-        document.getElementById('ann-date').value = getTodayISO();
-        document.getElementById('ann-shift-select').value = 'Shift A';
-        document.getElementById('ann-shift-time').value = '07:35';
-        window.updateAnnBadge();
-        renderAnnLineChips();
-        renderAnnGrid();
-      };
-
-      window.submitAnnForm = function () {
-        if (!selectedAnnLines.length) { showToast('Select Line', 'Please select at least one line.'); return; }
-        const rows = selectedAnnLines.map(function (line) {
-          const v = annValues[line] || { L: 'D1', M: 'D1', R: 'D1' };
-          return { line: line, L: v.L || 'D1', M: v.M || 'D1', R: v.R || 'D1' };
-        });
-        const dateVal = document.getElementById('ann-date').value || getTodayISO();
-        const timeVal = document.getElementById('ann-shift-time').value || '07:35';
-        const nowTs = Date.now();
-        const cycleDate = getCycleDateFromDateTime(dateVal, timeVal, nowTs);
-        reports.unshift({
-          id: 'ann-' + nowTs, createdAt: nowTs, cycleDate: cycleDate, type: 'ANN', docNo: 'HGL-IMS-QAD-ANN', title: 'Annealing Status',
-          date: dateVal,
-          shiftName: document.getElementById('ann-shift-select').value,
-          shiftTime: timeVal,
-          mcNo: selectedAnnLines.join(', '),
-          productName: 'Annealing L/M/R',
-          doneBy: document.getElementById('ann-done-by').value.trim(),
-          rows: rows
-        });
-        saveReports();
-        autoGenerateCycleExcel(cycleDate);
-        window.switchView('dashboard', true);
-      };
-
-      function ensureLogoImage(callback) {
-        if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) { callback(cachedLogoImg); return; }
-        const img = new Image();
-        img.onload = function () { cachedLogoImg = img; callback(img); };
-        img.onerror = function () { callback(null); };
-        img.src = LOGO_SRC;
-      }
-
-      function renderReportPhotoCanvas(report, onReady) {
-        const canvas = document.getElementById('qad-photo-canvas');
-        const ctx = canvas.getContext('2d');
-        const width = 1240, height = 1100;
-        canvas.width = width; canvas.height = height;
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
-        const margin = 36, boxW = width - margin * 2;
-        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
-        ctx.strokeRect(margin, margin, boxW, height - margin * 2);
-
-        ensureLogoImage(function (logoImg) {
-          if (logoImg && logoImg.naturalWidth > 0) {
-            const ratio = Math.min(160 / logoImg.naturalWidth, 90 / logoImg.naturalHeight);
-            ctx.drawImage(logoImg, margin + 20, margin + 20, logoImg.naturalWidth * ratio, logoImg.naturalHeight * ratio);
-          }
-          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px sans-serif';
-          ctx.fillText('Haldyn Glass Ltd. — ' + (report.title || report.type), margin + 210, margin + 62);
-          ctx.font = 'bold 15px monospace';
-          ctx.fillText('Shift: ' + (report.shiftName || '') + ' | Time: ' + (report.shiftTime || '') + ' | Date: ' + (report.date || '') + ' | Done By: ' + (report.doneBy || report.checkedBy || '-'), margin + 210, margin + 98);
-
-          const tableTop = margin + 140;
-          const headers = report.type === 'ANN'
-            ? ['Line', 'L', 'M', 'R', 'Done By']
-            : (report.type === 'IMP'
-              ? ['M.No', 'Shoulder (S1-S4)', 'Bottom (B1-B4)', 'Checked By', 'Approved By']
-              : ['Item', 'Col 1', 'Col 2', 'Col 3', 'Note']);
-          const colWidths = [200, 180, 180, 180, 428];
-          let x = margin;
-          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(margin, tableTop, boxW, 34);
-          ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = '#0f172a';
-          headers.forEach(function (h, i) { ctx.strokeRect(x, tableTop, colWidths[i], 34); ctx.fillText(h, x + 10, tableTop + 22); x += colWidths[i]; });
-
-          const rows = report.rows || [];
-          for (let i = 0; i < rows.length; i++) {
-            const y = tableTop + 34 + i * 32;
-            const r = rows[i];
-            const vals = report.type === 'ANN'
-              ? [r.line, r.L, r.M, r.R, i === 0 ? (report.doneBy || '') : '']
-              : (report.type === 'IMP'
-                ? [r.mno || (i + 1), (r.shoulder || []).map(normalizeImpactValue).join(' / '), (r.bottom || []).map(normalizeImpactValue).join(' / '), i === 0 ? (report.checkedBy || '') : '', i === 0 ? (report.approvedBy || '') : '']
-                : [r.sec || (i + 1), r.mould || r.mno || '', r.weight || r.vlt || r.min || '', r.rpt || r.max || '', r.note || r.remark || r.area || '']);
-            let cx = margin;
-            vals.forEach(function (v, idx) { ctx.strokeRect(cx, y, colWidths[idx], 32); ctx.font = '13px monospace'; ctx.fillText(String(v || ''), cx + 10, y + 21); cx += colWidths[idx]; });
-          }
-
-          let dataUrl = '';
-          try { dataUrl = canvas.toDataURL('image/png'); } catch (e) {}
-          latestShareDataUrl = dataUrl;
-          latestShareFilename = (report.type || 'QAD') + '-' + (report.shiftName || 'Shift') + '-' + (report.date || getTodayISO()) + '.png';
-          if (typeof onReady === 'function') onReady(dataUrl);
-        });
-      }
-
-      function buildSummaryText(targetReports) {
-        return ['HALDYN GLASS LTD. — QAD SUMMARY'].concat(targetReports.map(function (r) {
-          return '• ' + r.type + ' | ' + (r.shiftName || '') + ' @ ' + (r.shiftTime || '') + ' | ' + (r.mcNo || '') + ' | Done By: ' + (r.doneBy || r.checkedBy || '-');
-        })).join('\n');
-      }
-
-      function copySummary(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); showToast('Copied', 'Summary copied.'); } catch (e) {}
-        document.body.removeChild(ta);
-      }
-
-      window.openExecutiveShareModal = function () { const f = getFilteredReports(); if (!f.length) return showToast('No Reports', 'Submit a sheet first.'); renderReportPhotoCanvas(f[0], function (url) { document.getElementById('share-photo-preview').src = url || LOGO_SRC; document.getElementById('share-text-box').value = buildSummaryText(f); document.getElementById('share-modal').classList.add('is-open'); }); };
-      window.shareSingleReport = function (id) { const r = reports.find(function (x) { return x.id === id; }); if (!r) return; renderReportPhotoCanvas(r, function (url) { document.getElementById('share-photo-preview').src = url || LOGO_SRC; document.getElementById('share-text-box').value = buildSummaryText([r]); document.getElementById('share-modal').classList.add('is-open'); }); };
-      window.closeShareModal = function () { document.getElementById('share-modal').classList.remove('is-open'); };
-      window.downloadSharePhoto = function () { if (!latestShareDataUrl) return; const a = document.createElement('a'); a.href = latestShareDataUrl; a.download = latestShareFilename; document.body.appendChild(a); a.click(); document.body.removeChild(a); };
-      window.copyShareText = function () { copySummary(document.getElementById('share-text-box').value); };
-      window.copyExecutiveSummary = function () { copySummary(buildSummaryText(getFilteredReports())); };
-      window.shareViaWhatsApp = function () { const text = document.getElementById('share-text-box').value; window.downloadSharePhoto(); copySummary(text); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer'); };
-      window.triggerNativeShare = async function () { const text = document.getElementById('share-text-box').value; try { if (navigator.share && latestShareDataUrl) { const blob = await (await fetch(latestShareDataUrl)).blob(); const file = new File([blob], latestShareFilename, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: 'Haldyn Glass Ltd.', text: text, files: [file] }); return; } } } catch (e) {} window.downloadSharePhoto(); copySummary(text); };
-      window.viewLockedReport = function (id) { const r = reports.find(function (x) { return x.id === id; }); if (!r) return; renderReportPhotoCanvas(r, function (url) { document.getElementById('view-report-title').textContent = r.title + ' — ' + (r.shiftName || ''); document.getElementById('view-report-photo').src = url || LOGO_SRC; document.getElementById('view-modal-share-btn').onclick = function () { window.closeViewReportModal(); window.shareSingleReport(r.id); }; document.getElementById('view-modal-print-btn').onclick = function () { window.printLockedReport(r.id); }; document.getElementById('view-report-modal').classList.add('is-open'); }); };
-      window.closeViewReportModal = function () { document.getElementById('view-report-modal').classList.remove('is-open'); };
-      window.printLockedReport = function (id) { const r = reports.find(function (x) { return x.id === id; }); if (!r) return; renderReportPhotoCanvas(r, function (url) { const win = window.open('', '_blank', 'noopener,noreferrer'); if (!win) return; win.document.write('<html><body style="margin:0;display:flex;justify-content:center;"><img src="' + url + '" onload="window.print();" /></body></html>'); win.document.close(); }); };
-
-      window.addEventListener('load', function () {
-        buildRptGrid(); buildVltGrid(16); buildWtGrid(); buildImpGrid(20);
-        clearAnnForm();
-        document.getElementById('rpt-date').value = getTodayISO();
-        document.getElementById('vlt-date').value = getTodayISO();
-        document.getElementById('wt-date').value = getTodayISO();
-        document.getElementById('imp-date').value = getTodayISO();
-        reports = loadReports().map(function (r) {
-          if (!r.cycleDate) r.cycleDate = getCycleDateFromDateTime(r.date, r.shiftTime, r.createdAt);
-          return r;
-        });
-        renderDashboard();
-        applySessionState();
-      });
-    })();
-  </script>
-</body>
-</html>
+        let
