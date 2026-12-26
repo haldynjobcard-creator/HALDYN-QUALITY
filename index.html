@@ -147,6 +147,9 @@
 
     .lab-input, .lab-select { width: 100%; border: none; background: transparent; outline: none; font-family: var(--font-mono); font-size: 12px; text-align: center; padding: 4px; color: var(--navy); font-weight: 700; }
     .lab-input-left { text-align: left; font-family: var(--font-sans); font-weight: 500; }
+    .imp-select { padding: 4px 2px; border-radius: 6px; cursor: pointer; }
+    .imp-select.is-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .imp-select.is-broken { background: var(--rose-bg); color: #991b1b; }
 
     .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.is-open { display: flex; }
@@ -292,7 +295,7 @@
 
         <div class="card" style="border-color: #fecaca;">
           <div class="defect-header">
-            <div><h3>Critical Readings &amp; Out-of-Spec Defects Monitor (+/-)</h3><p>Alerts for readings below minimum (-), above maximum (+), or annealing deviations</p></div>
+            <div><h3>Critical Readings &amp; Out-of-Spec Defects Monitor (+/-)</h3><p>Alerts for readings below minimum (-), above maximum (+), broken impact tests, or annealing deviations</p></div>
             <span id="critical-badge-pill" class="pill pill-low">0 ALERTS</span>
           </div>
           <div class="table-wrap">
@@ -654,6 +657,7 @@
       const ALL_LINES = ['Line-30', 'Line-31', 'Line-32', 'Line-34', 'Line-35', 'Line-41', 'Line-42', 'Line-44', 'Line-45', 'Line-46'];
       const DEFAULT_SELECTED_LINES = ['Line-41', 'Line-42', 'Line-44', 'Line-45'];
       const CODES = ['D1', 'D2', 'D3', 'D4'];
+      const IMPACT_OPTIONS = ['', 'OK', 'BROKEN'];
 
       let reports = [];
       let selectedAnnLines = DEFAULT_SELECTED_LINES.slice();
@@ -666,6 +670,13 @@
       let lastOpenKey = '';
       let lastOpenTime = 0;
       let cachedLogoImg = null;
+
+      function normalizeImpactValue(val) {
+        const cleaned = String(val || '').trim().toUpperCase();
+        if (cleaned === 'OK' || cleaned === 'PASS' || cleaned === 'P') return 'OK';
+        if (cleaned === 'BROKEN' || cleaned === 'BREAK' || cleaned === 'FAIL' || cleaned === 'F') return 'BROKEN';
+        return '';
+      }
 
       function readSession() {
         try {
@@ -851,8 +862,8 @@
           const bt = row.bottom || [];
           xml += '<Row ss:Height="20">' +
             xmlCell(row.mno || '', 'SecCell') +
-            xmlCell(sh[0] || '', 'DataCell') + xmlCell(sh[1] || '', 'DataCell') + xmlCell(sh[2] || '', 'DataCell') + xmlCell(sh[3] || '', 'DataCell') +
-            xmlCell(bt[0] || '', 'DataCell') + xmlCell(bt[1] || '', 'DataCell') + xmlCell(bt[2] || '', 'DataCell') + xmlCell(bt[3] || '', 'DataCell') +
+            xmlCell(normalizeImpactValue(sh[0]), 'DataCell') + xmlCell(normalizeImpactValue(sh[1]), 'DataCell') + xmlCell(normalizeImpactValue(sh[2]), 'DataCell') + xmlCell(normalizeImpactValue(sh[3]), 'DataCell') +
+            xmlCell(normalizeImpactValue(bt[0]), 'DataCell') + xmlCell(normalizeImpactValue(bt[1]), 'DataCell') + xmlCell(normalizeImpactValue(bt[2]), 'DataCell') + xmlCell(normalizeImpactValue(bt[3]), 'DataCell') +
           '</Row>';
         });
         xml += '<Row ss:Height="22">' + xmlCell('Remarks: ' + (r.remarks || ''), 'LeftCell', 8) + '</Row>';
@@ -1025,14 +1036,15 @@
             if (!isNaN(maxVal)) { totalReadings++; if (maxSpec > 0 && maxVal > maxSpec) defects.push({ type: 'WT (DG)', mcNo: report.mcNo, product: report.productName, shift: shiftLabel, location: loc, parameter: 'Max Wall', measured: maxVal.toFixed(2) + ' mm', spec: 'Max ' + maxSpec.toFixed(2), deviation: '+' + (maxVal - maxSpec).toFixed(2), polarity: '+', severity: 'THICK (+)' }); else passedReadings++; }
           });
         } else if (report.type === 'IMP') {
+          const slotLabels = ['Shoulder Maj 1', 'Shoulder Min 1', 'Shoulder Maj 2', 'Shoulder Min 2', 'Bottom Maj 1', 'Bottom Min 1', 'Bottom Maj 2', 'Bottom Min 2'];
           (report.rows || []).forEach(function (row) {
             const vals = (row.shoulder || []).concat(row.bottom || []);
-            vals.forEach(function (v) {
-              if (String(v || '').trim() !== '') {
+            vals.forEach(function (v, idx) {
+              const status = normalizeImpactValue(v);
+              if (status !== '') {
                 totalReadings++;
-                const upper = String(v).trim().toUpperCase();
-                if (upper === 'FAIL' || upper === 'BREAK' || upper === 'F') {
-                  defects.push({ type: 'IMP', mcNo: report.mcNo, product: report.productName, shift: shiftLabel, location: 'M-' + (row.mno || '?'), parameter: 'Impact', measured: upper, spec: 'PASS', deviation: upper, polarity: '-', severity: 'FAIL (-)' });
+                if (status === 'BROKEN') {
+                  defects.push({ type: 'IMP', mcNo: report.mcNo, product: report.productName, shift: shiftLabel, location: 'M-' + (row.mno || '?'), parameter: slotLabels[idx] || 'Impact', measured: 'BROKEN', spec: 'OK', deviation: 'BROKEN', polarity: '-', severity: 'BROKEN (-)' });
                 } else {
                   passedReadings++;
                 }
@@ -1155,20 +1167,36 @@
         window.switchView('dashboard', true);
       };
 
+      function makeImpactSelect(id) {
+        return '<select id="' + id + '" class="lab-select imp-select" onchange="syncImpactSelectStyle(this)">' +
+          IMPACT_OPTIONS.map(function (opt) {
+            const label = opt === '' ? '—' : opt;
+            return '<option value="' + opt + '">' + label + '</option>';
+          }).join('') +
+        '</select>';
+      }
+
+      window.syncImpactSelectStyle = function (selectEl) {
+        if (!selectEl) return;
+        const val = selectEl.value;
+        selectEl.classList.toggle('is-ok', val === 'OK');
+        selectEl.classList.toggle('is-broken', val === 'BROKEN');
+      };
+
       function buildImpGrid(count) {
         impRowCount = count;
         let html = '';
         for (let r = 1; r <= count; r++) {
           html += '<tr>' +
             '<td style="background:#f8fafc;"><input type="text" id="imp-r' + r + '-mno" class="lab-input" placeholder="' + r + '"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-s1" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-s2" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-s3" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-s4" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-b1" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-b2" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-b3" class="lab-input"></td>' +
-            '<td><input type="text" id="imp-r' + r + '-b4" class="lab-input"></td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-s1') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-s2') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-s3') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-s4') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-b1') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-b2') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-b3') + '</td>' +
+            '<td>' + makeImpactSelect('imp-r' + r + '-b4') + '</td>' +
           '</tr>';
         }
         document.getElementById('imp-grid-body').innerHTML = html;
@@ -1193,16 +1221,16 @@
         for (let r = 1; r <= impRowCount; r++) {
           const mno = document.getElementById('imp-r' + r + '-mno').value.trim();
           const shoulder = [
-            document.getElementById('imp-r' + r + '-s1').value.trim(),
-            document.getElementById('imp-r' + r + '-s2').value.trim(),
-            document.getElementById('imp-r' + r + '-s3').value.trim(),
-            document.getElementById('imp-r' + r + '-s4').value.trim()
+            document.getElementById('imp-r' + r + '-s1').value,
+            document.getElementById('imp-r' + r + '-s2').value,
+            document.getElementById('imp-r' + r + '-s3').value,
+            document.getElementById('imp-r' + r + '-s4').value
           ];
           const bottom = [
-            document.getElementById('imp-r' + r + '-b1').value.trim(),
-            document.getElementById('imp-r' + r + '-b2').value.trim(),
-            document.getElementById('imp-r' + r + '-b3').value.trim(),
-            document.getElementById('imp-r' + r + '-b4').value.trim()
+            document.getElementById('imp-r' + r + '-b1').value,
+            document.getElementById('imp-r' + r + '-b2').value,
+            document.getElementById('imp-r' + r + '-b3').value,
+            document.getElementById('imp-r' + r + '-b4').value
           ];
           if (mno || shoulder.some(Boolean) || bottom.some(Boolean)) {
             rows.push({ mno: mno, shoulder: shoulder, bottom: bottom });
@@ -1361,7 +1389,7 @@
             const vals = report.type === 'ANN'
               ? [r.line, r.L, r.M, r.R, i === 0 ? (report.doneBy || '') : '']
               : (report.type === 'IMP'
-                ? [r.mno || (i + 1), (r.shoulder || []).join(' / '), (r.bottom || []).join(' / '), i === 0 ? (report.checkedBy || '') : '', i === 0 ? (report.approvedBy || '') : '']
+                ? [r.mno || (i + 1), (r.shoulder || []).map(normalizeImpactValue).join(' / '), (r.bottom || []).map(normalizeImpactValue).join(' / '), i === 0 ? (report.checkedBy || '') : '', i === 0 ? (report.approvedBy || '') : '']
                 : [r.sec || (i + 1), r.mould || r.mno || '', r.weight || r.vlt || r.min || '', r.rpt || r.max || '', r.note || r.remark || r.area || '']);
             let cx = margin;
             vals.forEach(function (v, idx) { ctx.strokeRect(cx, y, colWidths[idx], 32); ctx.font = '13px monospace'; ctx.fillText(String(v || ''), cx + 10, y + 21); cx += colWidths[idx]; });
