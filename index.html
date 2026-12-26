@@ -1445,5 +1445,93 @@
       });
     })();
   </script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+  (function () {
+    const firebaseConfig = {
+      apiKey: "AIzaSyAGIpSZUn0_w8sT3TRONCU3-ee-Tcs0lkU",
+      authDomain: "haldyn-quality.firebaseapp.com",
+      databaseURL: "https://haldyn-quality-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "haldyn-quality",
+      storageBucket: "haldyn-quality.firebasestorage.app",
+      messagingSenderId: "1061504329080",
+      appId: "1:1061504329080:web:31d39b87706ec82518148d",
+      measurementId: "G-96DDPPLJEW"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const db = firebase.database();
+    const stateRef = db.ref("haldynQuality/state");
+    const LOCAL_KEY = "haldyn_quality_sync_snapshot";
+    const CLIENT_ID =
+      (crypto && crypto.randomUUID && crypto.randomUUID()) ||
+      `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    let applyingRemote = false;
+    let lastAppliedUpdatedAt = 0;
+
+    window.haldynReadSnapshot = function () {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    };
+
+    window.haldynCloudSave = function (payload) {
+      const updatedAt = Date.now();
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(payload));
+      } catch (_) {}
+
+      return stateRef
+        .set({
+          updatedAt,
+          clientId: CLIENT_ID,
+          data: payload
+        })
+        .catch((err) => {
+          console.error("Haldyn cloud save failed:", err);
+          throw err;
+        });
+    };
+
+    window.haldynCloudLoad = function (onUpdate) {
+      const handler = (snap) => {
+        const val = snap.val();
+        if (!val || typeof val.data === "undefined") return;
+
+        // Ignore our own echo if we already applied a newer or equal timestamp
+        if (val.clientId === CLIENT_ID && val.updatedAt <= lastAppliedUpdatedAt) {
+          return;
+        }
+
+        lastAppliedUpdatedAt = val.updatedAt || Date.now();
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(val.data));
+        } catch (_) {}
+
+        applyingRemote = true;
+        try {
+          onUpdate(val.data, val);
+        } finally {
+          applyingRemote = false;
+        }
+      };
+
+      stateRef.on("value", handler);
+      return () => stateRef.off("value", handler);
+    };
+
+    window.haldynIsSyncPaused = function () {
+      return applyingRemote;
+    };
+  })();
+</script>
 </body>
 </html>
